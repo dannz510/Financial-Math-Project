@@ -1,0 +1,357 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "katex/dist/katex.min.css";
+
+@theme {
+  --font-display: "Fraunces", "Be Vietnam Pro", Georgia, serif;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* =========================================================
+   Default Preset: Editorial Finance ("Tạp chí")
+   Human-crafted serif headlines + clean Vietnamese body
+   ========================================================= */
+:root {
+  --bg-primary: #F7F7F4;
+  --bg-secondary: #EFEFE9;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #F2F2EC;
+  --accent-primary: #1B5E4A;
+  --accent-ink: #FFFFFF;
+  --accent-text: #164E3D;
+  --accent-soft: rgba(27, 94, 74, 0.09);
+  --accent-secondary: #5B4B8A;
+  --accent-tertiary: #B84A27;
+  --text-primary: #151917;
+  --text-secondary: #48524D;
+  --text-muted: #6C7670;
+  --border-subtle: rgba(21, 25, 23, 0.09);
+  --border-strong: rgba(21, 25, 23, 0.17);
+  --border-highlight: rgba(27, 94, 74, 0.34);
+  --shadow-btn: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(16, 24, 20, 0.14);
+  --shadow-card: 0 1px 2px rgba(16, 24, 20, 0.04);
+  --radius-card: 12px;
+  --radius-panel: 14px;
+  --radius-button: 8px;
+  --heading-font: "Fraunces", "Be Vietnam Pro", Georgia, serif;
+  --heading-tracking: -0.025em;
+  --heading-weight: 500;
+}
+
+html.dark {
+  --bg-primary: #0E1113;
+  --bg-secondary: #13171B;
+  --bg-card: #171C21;
+  --bg-elevated: #1E252B;
+  --accent-primary: #BFE87A;
+  --accent-ink: #111813;
+  --accent-text: #BFE87A;
+  --accent-soft: rgba(191, 232, 122, 0.11);
+  --accent-secondary: #B7A5F6;
+  --accent-tertiary: #F29572;
+  --text-primary: #F2F1EC;
+  --text-secondary: #A6B0AC;
+  --text-muted: #7C8783;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --border-highlight: rgba(191, 232, 122, 0.32);
+  --shadow-btn: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-card: none;
+}
+
+/* Preset 2: Swiss Modern (Bricolage Grotesque + Cobalt) */
+html[data-preset="swiss"] {
+  --accent-primary: #1D4ED8;
+  --accent-ink: #FFFFFF;
+  --accent-text: #1D4ED8;
+  --accent-soft: rgba(29, 78, 216, 0.08);
+  --accent-secondary: #1E293B;
+  --accent-tertiary: #C2410C;
+  --heading-font: "Bricolage Grotesque", "Be Vietnam Pro", system-ui, sans-serif;
+  --heading-tracking: -0.02em;
+  --heading-weight: 700;
+  --border-highlight: rgba(29, 78, 216, 0.34);
+}
+html.dark[data-preset="swiss"] {
+  --accent-primary: #7CB3FF;
+  --accent-ink: #0C1524;
+  --accent-text: #7CB3FF;
+  --accent-soft: rgba(124, 179, 255, 0.12);
+  --accent-secondary: #CBD5E1;
+  --accent-tertiary: #FB923C;
+  --border-highlight: rgba(124, 179, 255, 0.32);
+}
+
+/* Preset 3: Minimal Studio (Plus Jakarta Sans + Slate Teal) */
+html[data-preset="neoglass"] {
+  --accent-primary: #0F766E;
+  --accent-ink: #FFFFFF;
+  --accent-text: #0F766E;
+  --accent-soft: rgba(15, 118, 110, 0.08);
+  --accent-secondary: #4F46E5;
+  --accent-tertiary: #BE123C;
+  --heading-font: "Plus Jakarta Sans", "Be Vietnam Pro", system-ui, sans-serif;
+  --heading-tracking: -0.02em;
+  --heading-weight: 700;
+  --border-highlight: rgba(15, 118, 110, 0.35);
+}
+html.dark[data-preset="neoglass"] {
+  --bg-primary: #0B1114;
+  --bg-secondary: #10181C;
+  --bg-card: #152026;
+  --bg-elevated: #1C2A32;
+  --accent-primary: #5EEAD4;
+  --accent-ink: #07201E;
+  --accent-text: #5EEAD4;
+  --accent-soft: rgba(94, 234, 212, 0.11);
+  --border-highlight: rgba(94, 234, 212, 0.32);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--heading-font);
+    letter-spacing: var(--heading-tracking);
+    font-optical-sizing: auto;
+    text-wrap: balance;
+  }
+
+  .font-display-num {
+    font-family: var(--heading-font);
+    letter-spacing: -0.02em;
+    font-optical-sizing: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Editorial quiet metadata kicker — natural Vietnamese, no uppercase mono shouting */
+.kicker {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.005em;
+}
+
+.surface-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.surface-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.surface-sidebar {
+  background-color: var(--bg-secondary);
+  border-color: var(--border-subtle);
+}
+
+/* Tactile grounded primary button (8px radius, subtle top highlight bevel) */
+.accent-btn {
+  background-color: var(--accent-primary);
+  color: var(--accent-ink);
+  font-weight: 600;
+  border-radius: var(--radius-button);
+  box-shadow: var(--shadow-btn);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.accent-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+.accent-btn:active:not(:disabled) {
+  transform: translateY(0px) scale(0.99);
+}
+
+/* Quiet architectural secondary button */
+.btn-secondary {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  font-weight: 500;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-highlight);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+/* Active subtle surface for nav links & segmented pills (NOT screaming neon blocks) */
+.nav-item-active {
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.segment-active {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--border-subtle);
+}
+
+.accent-text {
+  color: var(--accent-text);
+}
+
+.accent-secondary-text {
+  color: var(--accent-secondary);
+}
+
+.accent-tertiary-text {
+  color: var(--accent-tertiary);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Official-style Google Sign-In Button */
+.gsi-material-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-button);
+  font-size: 13px;
+  font-weight: 500;
+  background-color: #ffffff;
+  color: #1f1f1f;
+  border: 1px solid rgba(21, 25, 23, 0.16);
+  transition: background-color 140ms ease, border-color 140ms ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+html.dark .gsi-material-button {
+  background-color: #1c2227;
+  color: #f2f1ec;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.gsi-material-button:hover:not(:disabled) {
+  background-color: #f5f5f2;
+}
+
+html.dark .gsi-material-button:hover:not(:disabled) {
+  background-color: #232b31;
+}
+
+.gsi-material-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* KaTeX dark mode readability */
+html.dark .katex {
+  color: #f2f1ec;
+}
+
+.katex-display {
+  margin: 0.35rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+
+/* Refined thin range sliders */
+input[type="range"].fin-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(21, 25, 23, 0.14);
+  outline: none;
+  cursor: pointer;
+}
+
+html.dark input[type="range"].fin-slider {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+input[type="range"].fin-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--accent-primary);
+  border: 2px solid var(--bg-card);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.26);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].fin-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.16);
+}
+
+/* Playful Tour Guide Spotlight & Popover Animation */
+@keyframes tourPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tour-popover-enter {
+  animation: tourPopIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  aside, header, .no-print {
+    display: none !important;
+  }
+}

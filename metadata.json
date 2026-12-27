@@ -1,0 +1,6 @@
+{
+  "name": "FINMATH 12 — Toán Tài Chính Tương Tác",
+  "description": "Nền tảng học tập toán tài chính lớp 12 với mô phỏng 2D/3D, 9 công cụ tính toán chính xác, quản lý thu chi quỹ lớp đồng bộ Google Sheets, luyện tập và chế độ thuyết trình.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
