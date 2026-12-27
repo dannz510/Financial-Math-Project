@@ -2,15 +2,111 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronUp, Info, RotateCcw, X } from 'lucide-react';
 import {
   calculateFormula,
   formatShortVND,
+  formatVND,
   generateComparisonSeries,
   generateLoanSchedule,
 } from '../../engines/financialEngine.ts';
 
 export type Lesson3DMode = 'bai5' | 'bai6' | 'bai7';
+
+interface SelectedPartMeta {
+  badge: string;
+  title: string;
+  value: string;
+  meaning: string;
+  color: string;
+}
+
+function makeAxisLabel(text: string, colorHex: string, isDark: boolean): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Pill background
+  ctx.fillStyle = isDark ? 'rgba(14, 17, 19, 0.85)' : 'rgba(255, 255, 255, 0.92)';
+  ctx.strokeStyle = colorHex;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(10, 8, 236, 48, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = 'bold 22px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.fillStyle = isDark ? '#F2F1EC' : '#151917';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 33);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(2.1, 0.52, 1);
+  return sprite;
+}
+
+function addAxes3D(
+  group: THREE.Group,
+  xLabel: string,
+  yLabel: string,
+  zLabel: string,
+  isDark: boolean,
+) {
+  const origin = new THREE.Vector3(-3.3, 0.04, 2.3);
+  const axisMatX = new THREE.LineBasicMaterial({ color: isDark ? 0x67e8f9 : 0x0284c7 });
+  const axisMatY = new THREE.LineBasicMaterial({ color: isDark ? 0xbfe87a : 0x15803d });
+  const axisMatZ = new THREE.LineBasicMaterial({ color: isDark ? 0xf29572 : 0xc2410c });
+
+  const xGeom = new THREE.BufferGeometry().setFromPoints([origin, new THREE.Vector3(3.3, 0.04, 2.3)]);
+  const yGeom = new THREE.BufferGeometry().setFromPoints([origin, new THREE.Vector3(-3.3, 4.35, 2.3)]);
+  const zGeom = new THREE.BufferGeometry().setFromPoints([origin, new THREE.Vector3(-3.3, 0.04, -2.5)]);
+
+  group.add(new THREE.Line(xGeom, axisMatX));
+  group.add(new THREE.Line(yGeom, axisMatY));
+  group.add(new THREE.Line(zGeom, axisMatZ));
+
+  // Small arrowhead cones
+  const xCone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.11, 0.28, 12),
+    new THREE.MeshBasicMaterial({ color: isDark ? 0x67e8f9 : 0x0284c7 }),
+  );
+  xCone.rotation.z = -Math.PI / 2;
+  xCone.position.set(3.36, 0.04, 2.3);
+  group.add(xCone);
+
+  const yCone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.11, 0.28, 12),
+    new THREE.MeshBasicMaterial({ color: isDark ? 0xbfe87a : 0x15803d }),
+  );
+  yCone.position.set(-3.3, 4.42, 2.3);
+  group.add(yCone);
+
+  const zCone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.11, 0.28, 12),
+    new THREE.MeshBasicMaterial({ color: isDark ? 0xf29572 : 0xc2410c }),
+  );
+  zCone.rotation.x = -Math.PI / 2;
+  zCone.position.set(-3.3, 0.04, -2.56);
+  group.add(zCone);
+
+  const sX = makeAxisLabel(xLabel, isDark ? '#67e8f9' : '#0284c7', isDark);
+  sX.position.set(3.6, 0.42, 2.3);
+  group.add(sX);
+
+  const sY = makeAxisLabel(yLabel, isDark ? '#bfe87a' : '#15803d', isDark);
+  sY.position.set(-3.3, 4.82, 2.3);
+  group.add(sY);
+
+  const sZ = makeAxisLabel(zLabel, isDark ? '#f29572' : '#c2410c', isDark);
+  sZ.position.set(-3.3, 0.42, -2.85);
+  group.add(sZ);
+}
 
 interface LessonModels3DProps {
   mode: Lesson3DMode;
@@ -94,6 +190,15 @@ function disposeGroup(group: THREE.Group) {
     child.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
         obj.geometry.dispose();
+        if (obj.material instanceof THREE.MeshBasicMaterial) {
+          obj.material.dispose();
+        }
+      } else if (obj instanceof THREE.Line) {
+        obj.geometry.dispose();
+        if (obj.material instanceof THREE.Material) obj.material.dispose();
+      } else if (obj instanceof THREE.Sprite) {
+        obj.material.map?.dispose();
+        obj.material.dispose();
       }
     });
     group.remove(child);
@@ -112,6 +217,7 @@ export function LessonModels3D({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [dockOpen, setDockOpen] = useState(!compact);
   const [webglError, setWebglError] = useState(false);
+  const [selectedPart, setSelectedPart] = useState<SelectedPartMeta | null>(null);
 
   // Interactive per-model controls
   const [rate, setRate] = useState(extRate);
@@ -127,7 +233,8 @@ export function LessonModels3D({
     setRate(extRate);
     setInflation(extInflation);
     setYears(extYears);
-  }, [extRate, extInflation, extYears]);
+    setSelectedPart(null);
+  }, [extRate, extInflation, extYears, mode]);
 
   const pctSavings = Math.max(5, 100 - pctNeeds - pctWants);
   const stateRef = useRef({
@@ -336,6 +443,7 @@ export function LessonModels3D({
 
       if (s.mode === 'bai5') {
         // BÀI 5: Tháp giá trị & Cơn lốc CPI
+        addAxes3D(modelGroup, 'Thời gian (t)', 'Giá trị (₫)', 'Nhóm chỉ số', s.isDark);
         const series = generateComparisonSeries(s.principal, s.rate, s.inflation, Math.max(2, s.years), 12);
         const maxVal = Math.max(s.principal * 1.4, series[series.length - 1]?.compound ?? s.principal);
         const steps = 6;
@@ -351,6 +459,13 @@ export function LessonModels3D({
           sCol.position.set(x, hSimple / 2, -1.45);
           sCol.castShadow = !isSoftwareGl;
           sCol.receiveShadow = true;
+          sCol.userData.meta = {
+            badge: 'Lãi đơn · Cột bạc',
+            title: `Mốc ${row.label}`,
+            value: formatVND(row.simple),
+            meaning: 'Chỉ tính lãi trên vốn gốc ban đầu P, không nhập lãi vào gốc qua từng năm.',
+            color: '#94a3b8',
+          } satisfies SelectedPartMeta;
           modelGroup.add(sCol);
 
           // Center row: Compound Interest emerald cylinder + brass cap
@@ -358,10 +473,18 @@ export function LessonModels3D({
           const cCol = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.23, hComp, 20), mats.emerald);
           cCol.position.set(x, hComp / 2, -0.15);
           cCol.castShadow = !isSoftwareGl;
+          cCol.userData.meta = {
+            badge: 'Lãi kép · Trụ xanh',
+            title: `Mốc ${row.label}`,
+            value: formatVND(row.compound),
+            meaning: 'Tiền lãi sinh ra tiếp tục nhập gốc mỗi tháng (ghép n = 12), tạo đường tăng trưởng mũ.',
+            color: '#4ade80',
+          } satisfies SelectedPartMeta;
           modelGroup.add(cCol);
 
           const cCap = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.08, 20), mats.brass);
           cCap.position.set(x, hComp + 0.04, -0.15);
+          cCap.userData.meta = cCol.userData.meta;
           modelGroup.add(cCap);
 
           // Front row: Shrinking CPI Purchasing Power blocks (terracotta erosion)
@@ -370,6 +493,13 @@ export function LessonModels3D({
           const gBox = new THREE.Mesh(new THREE.BoxGeometry(sizeBlock, sizeBlock, sizeBlock), mats.terracotta);
           gBox.position.set(x, sizeBlock / 2, 1.35);
           gBox.castShadow = !isSoftwareGl;
+          gBox.userData.meta = {
+            badge: 'Sức mua sau CPI · Khối cam',
+            title: `Mốc ${row.label}`,
+            value: formatVND(row.cashAfterInflation),
+            meaning: `Giá trị thật còn lại của ${formatShortVND(s.principal)} ₫ tiền mặt sau khi bị lạm phát ${s.inflation.toFixed(1)}%/năm bào mòn.`,
+            color: '#fb923c',
+          } satisfies SelectedPartMeta;
           modelGroup.add(gBox);
 
           // Smoked glass ghost frame showing original nominal purchasing power
@@ -380,6 +510,7 @@ export function LessonModels3D({
         }
       } else if (s.mode === 'bai6') {
         // BÀI 6: Cầu trượt dư nợ & Bánh răng trả góp
+        addAxes3D(modelGroup, 'Tháng trả góp', 'Số tiền / tháng', 'Dư nợ gốc', s.isDark);
         const schedule = generateLoanSchedule(500_000_000, Math.max(3, s.rate), s.loanMonths);
         const cols = 8;
         const maxPayment = Math.max(1, schedule.monthlyPayment);
@@ -395,12 +526,26 @@ export function LessonModels3D({
           const pBlock = new THREE.Mesh(new THREE.BoxGeometry(0.46, pH, 0.46), mats.emerald);
           pBlock.position.set(x, pH / 2, 0.35);
           pBlock.castShadow = !isSoftwareGl;
+          pBlock.userData.meta = {
+            badge: 'Phần trả gốc · Khối xanh',
+            title: `Tháng thứ ${r.month}`,
+            value: formatVND(r.principalPart),
+            meaning: 'Phần tiền trừ thẳng vào nợ gốc. Càng về sau dư nợ càng nhỏ nên phần gốc tăng dần.',
+            color: '#4ade80',
+          } satisfies SelectedPartMeta;
           modelGroup.add(pBlock);
 
           // Interest shrinking top block
           const iBlock = new THREE.Mesh(new THREE.BoxGeometry(0.46, iH, 0.46), mats.terracotta);
           iBlock.position.set(x, pH + iH / 2, 0.35);
           iBlock.castShadow = !isSoftwareGl;
+          iBlock.userData.meta = {
+            badge: 'Phần trả lãi · Khối cam',
+            title: `Tháng thứ ${r.month}`,
+            value: formatVND(r.interestPart),
+            meaning: 'Tiền lãi tháng này = dư nợ đầu tháng × (r/12). Tháng đầu lãi cao nhất rồi co nhỏ dần.',
+            color: '#fb923c',
+          } satisfies SelectedPartMeta;
           modelGroup.add(iBlock);
 
           // Brass ring collar separating principal & interest
@@ -412,6 +557,13 @@ export function LessonModels3D({
           const remH = Math.max(0.12, (r.remainingBalance / 500_000_000) * 2.9);
           const balCol = new THREE.Mesh(new THREE.BoxGeometry(0.28, remH, 0.28), mats.darkSlate);
           balCol.position.set(x, remH / 2, -1.2);
+          balCol.userData.meta = {
+            badge: 'Dư nợ còn lại · Cột tối',
+            title: `Cuối tháng ${r.month}`,
+            value: formatVND(r.remainingBalance),
+            meaning: 'Tổng số tiền gốc còn nợ ngân hàng sau khi đã thanh toán xong tháng này.',
+            color: '#64748b',
+          } satisfies SelectedPartMeta;
           modelGroup.add(balCol);
         }
 
@@ -421,6 +573,13 @@ export function LessonModels3D({
           const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, spireH, 8), mats.terracotta);
           spire.position.set(2.95, spireH / 2, 1.35);
           spire.castShadow = !isSoftwareGl;
+          spire.userData.meta = {
+            badge: 'Cảnh báo quá hạn thẻ tín dụng',
+            title: 'Lãi phạt ~30%/năm',
+            value: '+30% / năm',
+            meaning: 'Nếu chỉ trả tối thiểu 5% sau 45–55 ngày miễn lãi, dư nợ thẻ bị tính lãi rất cao theo từng ngày.',
+            color: '#f97316',
+          } satisfies SelectedPartMeta;
           modelGroup.add(spire);
 
           const halo = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.06, 12, 28), mats.brass);
@@ -430,6 +589,7 @@ export function LessonModels3D({
         }
       } else {
         // BÀI 7: Phễu dòng tiền 50/30/20 & Đích PV
+        addAxes3D(modelGroup, 'Nhóm phân bổ', 'Tỷ trọng / Vốn', 'Chiều sâu mô hình', s.isDark);
         const pvRes = calculateFormula('FIN-08', {
           A: 100_000_000,
           rPct: Math.max(1, s.rate),
@@ -442,6 +602,13 @@ export function LessonModels3D({
         const funnelOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 0.55, 1.25, 24), mats.aluminum);
         funnelOuter.position.set(-1.55, 2.55, 0);
         funnelOuter.castShadow = !isSoftwareGl;
+        funnelOuter.userData.meta = {
+          badge: 'Thu nhập đầu vào',
+          title: 'Phễu dòng tiền 50/30/20',
+          value: '100% thu nhập',
+          meaning: 'Mọi khoản thu nhập hàng tháng đi qua phễu này để tách thành 3 nhóm chi tiêu rõ ràng.',
+          color: '#94a3b8',
+        } satisfies SelectedPartMeta;
         modelGroup.add(funnelOuter);
 
         const funnelRim = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.06, 12, 32), mats.brass);
@@ -450,16 +617,55 @@ export function LessonModels3D({
         modelGroup.add(funnelRim);
 
         // 3 proportional 50/30/20 tanks
-        const tanks = [
-          { x: -2.45, pct: s.pctNeeds, mat: mats.emerald },
-          { x: -1.55, pct: s.pctWants, mat: mats.violet },
-          { x: -0.65, pct: s.pctSavings, mat: mats.terracotta },
+        const tanks: Array<{
+          x: number;
+          pct: number;
+          mat: THREE.Material;
+          meta: SelectedPartMeta;
+        }> = [
+          {
+            x: -2.45,
+            pct: s.pctNeeds,
+            mat: mats.emerald,
+            meta: {
+              badge: 'Bể xanh lá · Thiết yếu',
+              title: 'Chi tiêu bắt buộc',
+              value: `${s.pctNeeds}% thu nhập`,
+              meaning: 'Ăn uống, học phí, đi lại, sinh hoạt cơ bản hàng tháng.',
+              color: '#4ade80',
+            },
+          },
+          {
+            x: -1.55,
+            pct: s.pctWants,
+            mat: mats.violet,
+            meta: {
+              badge: 'Bể tím · Cá nhân',
+              title: 'Mong muốn & giải trí',
+              value: `${s.pctWants}% thu nhập`,
+              meaning: 'Mua sắm, du lịch, sở thích cá nhân — có thể linh hoạt tiết giảm khi cần.',
+              color: '#a78bfa',
+            },
+          },
+          {
+            x: -0.65,
+            pct: s.pctSavings,
+            mat: mats.terracotta,
+            meta: {
+              badge: 'Bể cam · Tiết kiệm & Đầu tư',
+              title: 'Tích lũy tương lai',
+              value: `${s.pctSavings}% thu nhập`,
+              meaning: 'Khoản tiền bơm thẳng sang ống mục tiêu PV để sinh lãi kép và dự phòng rủi ro.',
+              color: '#fb923c',
+            },
+          },
         ];
         tanks.forEach((t) => {
           const h = Math.max(0.25, (t.pct / 100) * 2.6);
           const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.68, h, 0.92), t.mat);
           mesh.position.set(t.x, h / 2, 0.2);
           mesh.castShadow = !isSoftwareGl;
+          mesh.userData.meta = t.meta;
           modelGroup.add(mesh);
 
           const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, Math.max(0.2, 2.0 - h), 10), mats.darkSlate);
@@ -478,6 +684,13 @@ export function LessonModels3D({
         const vaultCore = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, coreH, 24), mats.brass);
         vaultCore.position.set(1.95, coreH / 2, 0);
         vaultCore.castShadow = !isSoftwareGl;
+        vaultCore.userData.meta = {
+          badge: 'Lõi đồng · Giá trị hiện tại (PV)',
+          title: 'Vốn cần bỏ hôm nay',
+          value: formatVND(pvRes.primaryValue),
+          meaning: `Số vốn ban đầu để sau ${Math.max(1, Math.min(10, s.years))} năm (lãi ${s.rate.toFixed(1)}%/năm, ghép ${s.pvFreq} lần/năm) đạt đúng 100.000.000 ₫.`,
+          color: '#d8b470',
+        } satisfies SelectedPartMeta;
         modelGroup.add(vaultCore);
 
         const vaultGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, vaultH, 28), mats.smokedGlass);
@@ -504,6 +717,33 @@ export function LessonModels3D({
 
     rebuild();
 
+    // Raycasting click/tap to inspect individual 3D pillars & blocks
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    const onPointerDown = (e: PointerEvent) => {
+      downPos = { x: e.clientX, y: e.clientY };
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      if (dist > 6) return; // ignore orbit drags
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(modelGroup.children, true);
+      const hitWithMeta = hits.find((h) => h.object.userData?.meta);
+      if (hitWithMeta) {
+        setSelectedPart(hitWithMeta.object.userData.meta as SelectedPartMeta);
+      } else {
+        setSelectedPart(null);
+      }
+    };
+
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('pointerup', onPointerUp);
+
     const ro = new ResizeObserver(() => {
       const w = Math.max(240, container.clientWidth);
       const h = Math.max(200, container.clientHeight);
@@ -517,6 +757,8 @@ export function LessonModels3D({
     if (!isSoftwareGl) renderer.compile(scene, camera);
 
     return () => {
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointerup', onPointerUp);
       ro.disconnect();
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
@@ -576,14 +818,58 @@ export function LessonModels3D({
 
       {/* Clean Top-Left Legend (solid rgba, zero backdrop-filter over WebGL) */}
       <div
-        className="pointer-events-none absolute top-3 left-3 right-3 sm:right-auto max-w-md rounded-[10px] px-3 py-2 border border-[var(--border-subtle)]"
+        className="pointer-events-none absolute top-3 left-3 max-w-[min(92%,390px)] rounded-[10px] px-3 py-2 border border-[var(--border-subtle)]"
         style={{ backgroundColor: isDark ? 'rgba(18,22,26,0.92)' : 'rgba(255,255,255,0.94)' }}
       >
         <div className="text-[10.5px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
           {titles[mode].kicker} · {titles[mode].name}
         </div>
         <div className="mt-0.5 text-[11.5px] text-[var(--text-secondary)]">{titles[mode].legend}</div>
+        <div className="mt-1 inline-flex items-center gap-1 text-[10.5px] accent-text font-medium">
+          <Info className="h-3 w-3 shrink-0" />
+          Chạm vào từng cột/khối 3D để xem thẻ ý nghĩa
+        </div>
       </div>
+
+      {/* Floating Selected 3D Pillar Pill Card */}
+      {selectedPart && (
+        <div
+          className="absolute top-3 right-3 z-20 max-w-[260px] rounded-[12px] p-3.5 border-2 shadow-xl text-xs space-y-1.5"
+          style={{
+            backgroundColor: isDark ? 'rgba(14,19,24,0.96)' : 'rgba(255,255,255,0.98)',
+            borderColor: selectedPart.color,
+            color: 'var(--text-primary)',
+          }}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <span
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
+              style={{
+                backgroundColor: `${selectedPart.color}22`,
+                color: selectedPart.color,
+              }}
+            >
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: selectedPart.color }} />
+              {selectedPart.badge}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedPart(null)}
+              className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer shrink-0"
+              aria-label="Đóng thẻ thông tin"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="font-semibold text-[13px]">{selectedPart.title}</div>
+          <div className="font-mono font-bold text-sm" style={{ color: selectedPart.color }}>
+            {selectedPart.value}
+          </div>
+          <p className="text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+            {selectedPart.meaning}
+          </p>
+        </div>
+      )}
 
       {/* Collapsible Bottom Dock */}
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[min(95%,780px)] flex flex-col items-center">

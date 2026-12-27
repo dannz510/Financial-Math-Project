@@ -517,6 +517,78 @@ export function FinanceManagerView({
         </p>
       </div>
 
+      {/* Visual Excel / Google Sheets Template Guide */}
+      <section className="surface-card p-5 space-y-3.5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-emerald-500">
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              Mẫu file Excel / Google Sheets chuẩn khi nhập dữ liệu
+            </div>
+            <h2 className="mt-1 text-base sm:text-lg font-semibold">
+              Cấu trúc 10 cột chuẩn — Sheet <code className="font-mono text-sm">Thu Chi Quy Lop</code>
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              Giữ đúng tiêu đề cột như bảng minh họa dưới đây để hệ thống nhận diện tự động không lỗi font hay lệch số.
+            </p>
+          </div>
+          <a
+            href="/templates/FINMATH12_QuyLop_12A1.xlsx"
+            download="FINMATH12_QuyLop_12A1.xlsx"
+            className="accent-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold whitespace-nowrap"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Tải file Excel mẫu 12A1
+          </a>
+        </div>
+
+        <div className="overflow-x-auto rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-primary)]">
+          <table className="w-full text-left text-[11px] sm:text-xs font-mono border-collapse">
+            <thead>
+              <tr className="bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-b border-[var(--border-strong)]">
+                {['STT', 'Ngày', 'Loại', 'Danh mục', 'Nội dung', 'Đơn giá', 'Số lượng', 'Thành tiền', 'Người nhận / Nộp', 'Ghi chú'].map((col) => (
+                  <th key={col} className="py-2 px-2.5 whitespace-nowrap font-bold border-r border-[var(--border-subtle)] last:border-r-0">
+                    {col}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="text-[var(--text-secondary)]">
+              <tr className="border-b border-[var(--border-subtle)]">
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)]">1</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] whitespace-nowrap">2026-09-05</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] text-emerald-500 font-semibold">Thu</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] whitespace-nowrap">Quỹ lớp đầu kỳ</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] whitespace-nowrap">Thu quỹ đợt 1 (42 HS)</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] text-right">200000</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] text-right">42</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] text-right text-emerald-500">8400000</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] whitespace-nowrap">Tập thể 12A1</td>
+                <td className="py-1.5 px-2.5 whitespace-nowrap">Đủ sĩ số</td>
+              </tr>
+              <tr>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)]">2</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] whitespace-nowrap">2026-09-12</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] text-orange-500 font-semibold">Chi</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] whitespace-nowrap">Học tập / In ấn</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] whitespace-nowrap">In đề ôn tập Toán 12</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] text-right">15000</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] text-right">42</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] text-right text-orange-500">630000</td>
+                <td className="py-1.5 px-2.5 border-r border-[var(--border-subtle)] whitespace-nowrap">Tiệm photocopy</td>
+                <td className="py-1.5 px-2.5 whitespace-nowrap">Có hóa đơn</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-[var(--text-muted)]">
+          <span>• Ngày nhập dạng <code className="font-mono">YYYY-MM-DD</code></span>
+          <span>• Cột Loại chỉ ghi <code className="font-mono">Thu</code> hoặc <code className="font-mono">Chi</code></span>
+          <span>• Đơn giá / Thành tiền nhập số nguyên (không kèm ký tự ₫ hoặc dấu phẩy)</span>
+        </div>
+      </section>
+
       {/* 3-KPI Hairline-Divided Ledger Strip */}
       <div data-tour="finance-kpi" className="border-y border-[var(--border-subtle)] py-6 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x divide-[var(--border-subtle)]">
         <div className="sm:pr-8">

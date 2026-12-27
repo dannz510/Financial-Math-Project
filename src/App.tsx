@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   Award,
   BookOpen,
+  CalendarDays,
+  Clock,
+  FileDown,
   FlaskConical,
   Gamepad2,
   LogOut,
@@ -10,6 +13,7 @@ import {
   Moon,
   Presentation,
   Sun,
+  Timer,
   Wallet,
   X,
 } from 'lucide-react';
@@ -38,6 +42,18 @@ import { CashflowCitadelView } from './components/views/CashflowCitadelView.tsx'
 import { PresentationView } from './components/views/PresentationView.tsx';
 import { TourGuide, TourTriggerButton, type TourContext } from './components/TourGuide.tsx';
 import { GoogleSignInButton } from './components/GoogleSignInButton.tsx';
+import { FireworksCelebration } from './components/FireworksCelebration.tsx';
+import { exportFullStudyPdf } from './utils/exportStudyPdf.ts';
+
+const CORE_LESSON_SLUGS = ['compound-interest', 'installment-loan', 'budgeting-and-class-fund'] as const;
+
+function formatTimer(totalSec: number): string {
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
 
 type StylePreset = 'electric' | 'swiss' | 'neoglass';
 
@@ -140,6 +156,20 @@ export default function App() {
 
   // Playful Tour Guide
   const [tourOpen, setTourOpen] = useState(false);
+
+  // Live clock, date, and session study timer
+  const [now, setNow] = useState<Date>(() => new Date());
+  const [studySeconds, setStudySeconds] = useState<number>(0);
+  const [fireworksOpen, setFireworksOpen] = useState(false);
+  const fireworksShownRef = useRef(false);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setNow(new Date());
+      setStudySeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   // Toast feedback
   const [toast, setToast] = useState<string | null>(null);
@@ -294,19 +324,42 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleToggleLesson = async (slug: string, completed: boolean) => {
-    setCompletedLessons((prev) =>
-      completed ? Array.from(new Set([...prev, slug])) : prev.filter((s) => s !== slug),
-    );
-    const delta = completed ? 40 : -40;
-    setXp((x) => Math.max(0, x + delta));
-    notify(completed ? 'Hoàn thành bài học! +40 XP' : 'Đã bỏ đánh dấu bài học.');
+  const coreDoneCount = useMemo(
+    () => CORE_LESSON_SLUGS.filter((slug) => completedLessons.includes(slug)).length,
+    [completedLessons],
+  );
+  const coreProgressPct = Math.round((coreDoneCount / CORE_LESSON_SLUGS.length) * 100);
+  const level = Math.floor(xp / 120) + 1;
+
+  // Trigger fireworks celebration automatically when reaching 100% completion
+  useEffect(() => {
+    if (coreDoneCount === CORE_LESSON_SLUGS.length && !fireworksShownRef.current) {
+      fireworksShownRef.current = true;
+      setFireworksOpen(true);
+    }
+  }, [coreDoneCount]);
+
+  // One-way sequential completion (no unchecking / no XP deduction)
+  const handleCompleteLesson = async (slug: string) => {
+    if (completedLessons.includes(slug)) return;
+    const nextList = Array.from(new Set([...completedLessons, slug]));
+    setCompletedLessons(nextList);
+    setXp((x) => x + 40);
+
+    const nextDone = CORE_LESSON_SLUGS.filter((s) => nextList.includes(s)).length;
+    if (nextDone === CORE_LESSON_SLUGS.length) {
+      notify('Chúc mừng! Bạn đã hoàn thành 100% chuyên đề (+40 XP)!');
+      fireworksShownRef.current = true;
+      setFireworksOpen(true);
+    } else {
+      notify(`Đã hoàn thành bài học (${nextDone}/3)! +40 XP`);
+    }
 
     if (user) {
       try {
         const res = await authFetch('/api/db/progress', {
           method: 'POST',
-          body: JSON.stringify({ lessonSlug: slug, completed }),
+          body: JSON.stringify({ lessonSlug: slug, completed: true }),
         });
         if (res.ok) {
           const out = await res.json();
@@ -487,8 +540,9 @@ export default function App() {
               <div className="font-editorial text-[22px] font-semibold leading-none tracking-tight">
                 FinMath <span className="italic accent-text">12</span>
               </div>
-              <div className="mt-1.5 text-[11px] text-[var(--text-muted)]">
-                Lớp 12A1 · Nhóm 03
+              <div className="mt-1.5 text-[11px] text-[var(--text-muted)] leading-snug">
+                THPT Châu Thành · 12A1 — Nhóm 03
+                <span className="block font-medium text-[var(--text-secondary)]">Tác giả: Bùi Anh Đức</span>
               </div>
             </button>
             <button
@@ -597,6 +651,61 @@ export default function App() {
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
+        {/* Branded School Banner */}
+        <div
+          className="border-b border-[var(--border-subtle)] px-4 sm:px-8 lg:px-10 py-2.5"
+          style={{
+            background: isDark
+              ? 'linear-gradient(90deg, rgba(16,32,28,0.96) 0%, rgba(15,23,34,0.96) 50%, rgba(28,22,16,0.96) 100%)'
+              : 'linear-gradient(90deg, rgba(235,248,242,0.98) 0%, rgba(241,247,252,0.98) 50%, rgba(254,247,235,0.98) 100%)',
+          }}
+        >
+          <div className="max-w-[1260px] mx-auto flex flex-wrap md:flex-nowrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <img
+                src="/assets/aistudio/image_4c80e60e.png"
+                alt="Logo Trường THPT Châu Thành, TP. Hồ Chí Minh"
+                className="h-10 w-10 sm:h-12 sm:w-12 rounded-full object-contain bg-white p-0.5 border border-[var(--border-subtle)] shadow-sm shrink-0"
+              />
+              <div className="hidden sm:block leading-tight">
+                <div className="text-[11px] font-bold tracking-wide uppercase text-[var(--text-primary)]">
+                  THPT Châu Thành
+                </div>
+                <div className="text-[10.5px] text-[var(--text-muted)]">TP. Hồ Chí Minh · 12A1</div>
+              </div>
+            </div>
+
+            <div className="flex-1 min-w-[200px] text-center">
+              <div
+                className="font-editorial font-extrabold tracking-[0.04em] leading-none text-base sm:text-xl md:text-[22px] bg-gradient-to-r from-emerald-500 via-cyan-400 to-amber-400 bg-clip-text text-transparent"
+              >
+                &ldquo;NO PAIN - NO GAIN&rdquo; - MR.AN
+              </div>
+              <div className="mt-1 text-[10.5px] text-[var(--text-muted)]">
+                Chuyên đề Toán Tài Chính · Tác giả: <strong className="text-[var(--text-secondary)]">Bùi Anh Đức</strong>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 sm:gap-3 text-[11px] font-mono tabular-nums text-[var(--text-secondary)] shrink-0 ml-auto md:ml-0">
+              <span className="inline-flex items-center gap-1" title="Ngày hiện tại">
+                <CalendarDays className="h-3.5 w-3.5 accent-text shrink-0" />
+                {now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+              </span>
+              <span className="hidden sm:inline-flex items-center gap-1" title="Giờ thực tế">
+                <Clock className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                {now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+              </span>
+              <span
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-card)]/70"
+                title="Thời gian học trong phiên"
+              >
+                <Timer className="h-3 w-3 text-amber-400 shrink-0" />
+                {formatTimer(studySeconds)}
+              </span>
+            </div>
+          </div>
+        </div>
+
         {/* Clean Slim Header */}
         <header
           className="sticky top-0 z-30 h-14 px-4 sm:px-8 lg:px-10 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4"
@@ -617,6 +726,18 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                exportFullStudyPdf();
+                notify('Đang chuẩn bị bản PDF trọn bộ kiến thức & đáp án...');
+              }}
+              className="btn-secondary inline-flex items-center gap-1.5 h-9 px-3 text-[12.5px] cursor-pointer whitespace-nowrap"
+              title="Xuất toàn bộ kiến thức, bài tập và đáp án ra PDF"
+            >
+              <FileDown className="h-3.5 w-3.5 accent-text" />
+              <span className="hidden sm:inline">Xuất PDF</span>
+            </button>
             <TourTriggerButton onClick={() => setTourOpen(true)} />
             <button
               type="button"
@@ -629,6 +750,35 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        {/* Persistent Global EXP & Lesson Progress Strip */}
+        <div
+          className="sticky top-14 z-20 border-b border-[var(--border-subtle)] px-4 sm:px-8 lg:px-10 py-1.5"
+          style={{ backgroundColor: isDark ? 'rgba(14,17,19,0.94)' : 'rgba(248,247,243,0.96)' }}
+        >
+          <div className="max-w-[1260px] mx-auto flex items-center justify-between gap-3 text-[11.5px]">
+            <div className="flex items-center gap-2 shrink-0 font-mono">
+              <Award className="h-3.5 w-3.5 accent-text shrink-0" />
+              <span className="font-semibold text-[var(--text-primary)]">Cấp {level}</span>
+              <span className="text-[var(--text-muted)]">·</span>
+              <span className="accent-text font-semibold tabular-nums">{xp} XP</span>
+            </div>
+            <div className="flex-1 flex items-center gap-2.5 max-w-md">
+              <div className="h-2 flex-1 rounded-full overflow-hidden bg-[var(--border-subtle)]">
+                <div
+                  className="h-full rounded-full transition-all duration-500 ease-out"
+                  style={{
+                    width: `${coreProgressPct}%`,
+                    background: 'linear-gradient(90deg, #10b981, #22d3ee, #bfe87a)',
+                  }}
+                />
+              </div>
+              <span className="font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+                {coreDoneCount}/{CORE_LESSON_SLUGS.length} bài ({coreProgressPct}%)
+              </span>
+            </div>
+          </div>
+        </div>
 
         {/* Active View Viewport */}
         <main className="flex-1 w-full max-w-[1260px] mx-auto px-4 sm:px-8 lg:px-10 pt-6 sm:pt-9 pb-20 md:pb-8">
@@ -648,7 +798,7 @@ export default function App() {
             <CurriculumView
               initialChapter={activeChapter}
               completedLessons={completedLessons}
-              onToggleComplete={handleToggleLesson}
+              onCompleteLesson={handleCompleteLesson}
               onBackToRoadmap={() => handleNavigate('home')}
               onOpenSandbox={(mode, toolCode) => {
                 setSandboxMode(mode);
@@ -710,8 +860,8 @@ export default function App() {
 
         {/* Quiet Editorial Footer */}
         <footer className="border-t border-[var(--border-subtle)] px-4 sm:px-8 lg:px-10 py-6 mb-16 md:mb-0 text-xs text-[var(--text-muted)] flex flex-wrap items-center justify-between gap-2">
-          <span>FinMath 12 · Chuyên đề Toán Tài Chính lớp 12A1 — Nhóm 03</span>
-          <span>Năm học 2026–2027</span>
+          <span>FinMath 12 · Trường THPT Châu Thành, TP. Hồ Chí Minh · Lớp 12A1 — Nhóm 03</span>
+          <span>Tác giả: <strong className="text-[var(--text-secondary)]">Bùi Anh Đức</strong> · Năm học 2026–2027</span>
         </footer>
       </div>
 
@@ -746,6 +896,15 @@ export default function App() {
         open={tourOpen}
         context={getTourContext(view)}
         onClose={() => setTourOpen(false)}
+      />
+
+      {/* 100% Completion Fireworks Celebration */}
+      <FireworksCelebration
+        open={fireworksOpen}
+        xp={xp}
+        studySeconds={studySeconds}
+        onClose={() => setFireworksOpen(false)}
+        onReview={() => handleNavigate('learn', 'bai5')}
       />
 
       {/* Quiet Toast Feedback */}

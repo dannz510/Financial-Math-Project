@@ -98,22 +98,22 @@ export function HomeView({
     {
       index: 'Bài 5 · Luồng 4 bước',
       title: 'Tiền tệ, lãi suất và lạm phát',
-      desc: 'Hoạt ảnh Tờ 100k, giới hạn lãi kép liên tục e, bài toán ngược logarit và đề mẫu anh Hùng.',
-      img: '/src/assets/images/lesson_interest_concept_1798362883175.jpg',
+      desc: 'Hoạt ảnh Tờ 100k có giọng đọc tiếng Việt, giới hạn số e, bài toán ngược logarit và trọn bộ đề Anh Hùng (Nghệ An).',
+      img: '/src/assets/images/bai5_compound_inflation_1798382817411.jpg',
       slug: 'bai5',
     },
     {
       index: 'Bài 6 · Luồng 4 bước',
       title: 'Tín dụng, thẻ và khoản vay',
       desc: 'Cảnh báo 45–55 ngày miễn lãi, biểu đồ gốc/lãi chồng theo tháng và đề mẫu vay ô tô 500tr.',
-      img: '/src/assets/images/lesson_credit_planning_1798362884602.jpg',
+      img: '/src/assets/images/bai6_credit_loan_1798382817682.jpg',
       slug: 'bai6',
     },
     {
       index: 'Bài 7 · Luồng 4 bước',
       title: 'Đầu tư và ngân sách 12A1',
       desc: 'Chiết khấu mục tiêu 100tr (ghép năm vs tháng), bộ trộn 50/30/20 bạn Đạt và dự báo sổ quỹ.',
-      img: '/src/assets/images/hero_finmath_architecture_1798362883497.jpg',
+      img: '/src/assets/images/bai7_budget_pv_1798382817355.jpg',
       slug: 'bai7',
     },
   ];

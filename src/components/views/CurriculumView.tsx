@@ -18,6 +18,8 @@ import {
   CheckCircle2,
   ChevronDown,
   ExternalLink,
+  FileDown,
+  FileText,
   FlaskConical,
   Sparkles,
   Wallet,
@@ -36,18 +38,30 @@ import {
 import { InflationStoryAnimation } from '../InflationStoryAnimation.tsx';
 import { MathExpression } from '../MathExpression.tsx';
 import { LessonModels3D } from '../three/LessonModels3D.tsx';
+import {
+  COMMON_FORMULA_GLOSSARY,
+  FormulaGlossaryPanel,
+  FormulaSymbol,
+} from '../FormulaGlossary.tsx';
+import { exportFullStudyPdf } from '../../utils/exportStudyPdf.ts';
 
 export type ChapterId = 'bai5' | 'bai6' | 'bai7';
 
 interface CurriculumViewProps {
   initialChapter?: ChapterId;
   completedLessons: string[];
-  onToggleComplete: (slug: string, completed: boolean) => void;
+  onCompleteLesson: (slug: string) => void;
   onBackToRoadmap: () => void;
   onOpenSandbox: (mode: 'lab' | 'tools', toolCode?: FormulaCode) => void;
   onOpenFinance: () => void;
   isDark: boolean;
 }
+
+const CHAPTER_IMAGES: Record<ChapterId, string> = {
+  bai5: '/src/assets/images/bai5_compound_inflation_1798382817411.jpg',
+  bai6: '/src/assets/images/bai6_credit_loan_1798382817682.jpg',
+  bai7: '/src/assets/images/bai7_budget_pv_1798382817355.jpg',
+};
 
 interface AccordionItem {
   id: string;
@@ -288,7 +302,7 @@ const CHAPTER_META: Record<
 export function CurriculumView({
   initialChapter = 'bai5',
   completedLessons,
-  onToggleComplete,
+  onCompleteLesson,
   onBackToRoadmap,
   onOpenSandbox,
   onOpenFinance,
@@ -297,6 +311,7 @@ export function CurriculumView({
   const [chapter, setChapter] = useState<ChapterId>(initialChapter);
   const [activeStep, setActiveStep] = useState<number>(0);
   const [openAccordion, setOpenAccordion] = useState<string | null>(null);
+  const [ngheAnTab, setNgheAnTab] = useState<'problem' | 'timeline' | 'solution'>('problem');
 
   // Bài 5 interactive states
   const [limitRate, setLimitRate] = useState(12);
@@ -464,6 +479,22 @@ export function CurriculumView({
               <FlaskConical className="h-3.5 w-3.5 accent-text" />
               Mở mô phỏng 2D/3D
             </button>
+            <button
+              type="button"
+              onClick={() => exportFullStudyPdf()}
+              className="btn-secondary w-full inline-flex items-center justify-center gap-1.5 py-2 text-xs cursor-pointer"
+            >
+              <FileDown className="h-3.5 w-3.5 accent-text" />
+              Xuất PDF chuyên đề
+            </button>
+            <a
+              href="/templates/CHUYEN_DE_TO_3_12A1.docx"
+              download="CHUYEN_DE_TO_3_12A1.docx"
+              className="btn-secondary w-full inline-flex items-center justify-center gap-1.5 py-2 text-xs"
+            >
+              <FileText className="h-3.5 w-3.5 text-cyan-400" />
+              Tải bản Word gốc
+            </a>
           </div>
         </aside>
 
@@ -472,18 +503,38 @@ export function CurriculumView({
           {/* ==================== STEP 1: BỐI CẢNH & LÝ THUYẾT ==================== */}
           {activeStep === 0 && (
             <section className="space-y-5">
-              <div className="surface-card p-6 sm:p-7 space-y-4">
-                <div className="inline-flex items-center gap-2 text-xs font-medium accent-text">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Tình huống mở bài
+              <div className="surface-card overflow-hidden">
+                <div className="relative h-44 sm:h-52 w-full bg-[#14191B]">
+                  <img
+                    src={CHAPTER_IMAGES[chapter]}
+                    alt={`Minh họa ${meta.badge}: ${meta.title}`}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0E1113]/90 via-[#0E1113]/35 to-transparent" />
+                  <div className="absolute bottom-4 left-5 right-5 text-[#F2F1EC]">
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[#BFE87A]">
+                      <Sparkles className="h-3 w-3" />
+                      {meta.badge} · Tình huống mở bài
+                    </div>
+                    <div className="mt-1 font-editorial text-lg sm:text-xl font-medium">
+                      {meta.title}
+                    </div>
+                  </div>
                 </div>
-                <p className="font-editorial text-lg sm:text-[21px] leading-relaxed text-[var(--text-primary)]">
-                  “{meta.hook}”
-                </p>
-                <div className="pt-2 border-t border-[var(--border-subtle)] text-xs sm:text-[13px] text-[var(--text-secondary)]">
-                  Phần dưới đây tóm gọn lý thuyết nền tảng theo dạng thẻ gấp — chỉ mở mục bạn cần tra cứu để không bị ngợp chữ.
+                <div className="p-5 sm:p-6 space-y-3">
+                  <p className="font-editorial text-base sm:text-[19px] leading-relaxed text-[var(--text-primary)]">
+                    “{meta.hook}”
+                  </p>
+                  <div className="pt-2 border-t border-[var(--border-subtle)] text-xs sm:text-[13px] text-[var(--text-secondary)]">
+                    Phần dưới đây tóm gọn lý thuyết nền tảng theo dạng thẻ gấp — kèm bảng giải thích ký hiệu công thức đóng/mở bên dưới.
+                  </div>
                 </div>
               </div>
+
+              <FormulaGlossaryPanel
+                title={`Chú thích ký hiệu công thức ${meta.badge}`}
+                items={COMMON_FORMULA_GLOSSARY[chapter] ?? []}
+              />
 
               <div className="space-y-2.5">
                 {meta.accordions.map((item) => {
@@ -918,12 +969,12 @@ export function CurriculumView({
             <section className="surface-card p-5 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="kicker">Bài toán thực tế 2 giai đoạn</div>
+                  <div className="kicker">Đề thi thử lần 2 — Sở GD&amp;ĐT Nghệ An · Câu 5</div>
                   <h2 className="mt-1 font-editorial text-xl sm:text-2xl font-medium">
-                    Đề mẫu Anh Hùng (Nghệ An) — Gửi đều 10 triệu/tháng trong 24 tháng
+                    Đề bài Anh Hùng — Gửi đều 10 triệu/tháng trong 24 tháng
                   </h2>
                   <p className="mt-1 text-xs sm:text-sm text-[var(--text-secondary)]">
-                    12 tháng đầu lãi suất 4%/năm, 12 tháng sau tăng lên 5%/năm (ghép lãi đầu mỗi tháng).
+                    Gồm đầy đủ ảnh đề gốc, sơ đồ trục thời gian T1 → T25 và lời giải từng bước chính xác đến đồng.
                   </p>
                 </div>
                 <button
@@ -935,9 +986,93 @@ export function CurriculumView({
                 </button>
               </div>
 
+              {/* Interactive Hover Symbol Bar + Collapsible Glossary */}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                <span className="mr-1 font-medium text-[var(--text-muted)]">Di chuột xem ký hiệu:</span>
+                <FormulaSymbol symbol="A" meaning="Số tiền gửi đều mỗi đầu tháng (10.000.000 ₫)." unit="₫/tháng" />
+                <FormulaSymbol symbol="i₁" meaning="Lãi suất tháng Giai đoạn 1: 4%/12 = 1/300." unit="%/tháng" />
+                <FormulaSymbol symbol="i₂" meaning="Lãi suất tháng Giai đoạn 2: 5%/12 = 1/240." unit="%/tháng" />
+                <FormulaSymbol symbol="T₁₂" meaning="Tổng tích lũy ngay đầu tháng thứ 13." unit="₫" />
+                <FormulaSymbol symbol="T₂₅" meaning="Tổng cả gốc và lãi rút ra đầu tháng thứ 25." unit="₫" />
+              </div>
+              <FormulaGlossaryPanel
+                title="Bảng chú thích công thức Bài 5 (đóng/mở)"
+                items={COMMON_FORMULA_GLOSSARY.bai5}
+              />
+
+              {/* Tabbed Original Exam Scans & Timeline */}
+              <div className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-4 space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {([
+                    { id: 'problem', label: '1. Đề bài gốc Sở Nghệ An' },
+                    { id: 'timeline', label: '2. Công thức & Trục T1 → T25' },
+                    { id: 'solution', label: '3. Ảnh lời giải chi tiết' },
+                  ] as const).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setNgheAnTab(t.id)}
+                      className={`px-3 py-1.5 text-xs rounded-[8px] border cursor-pointer transition-colors ${
+                        ngheAnTab === t.id
+                          ? 'segment-active border-[var(--border-highlight)]'
+                          : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                {ngheAnTab === 'problem' && (
+                  <div className="space-y-3">
+                    <img
+                      src="/assets/aistudio/image_d6dd8fc2.png"
+                      alt="Đề thi thử lần 2 Sở GD&ĐT Nghệ An Câu 5 - Anh Hùng"
+                      className="w-full rounded-[8px] border border-[var(--border-subtle)] bg-white"
+                    />
+                    <p className="text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
+                      <strong>Tóm tắt đề:</strong> Đều đặn ngày đầu mỗi tháng, anh Hùng gửi <strong>10 triệu đồng</strong> theo lãi kép kỳ hạn 1 tháng.
+                      12 tháng đầu lãi suất <strong>4%/năm</strong> (<code className="font-mono">i₁ = 4%/12 = 1/300</code>). Từ tháng 13 đến hết tháng 24, ngân hàng nâng lãi suất lên <strong>5%/năm</strong> (<code className="font-mono">i₂ = 5%/12 = 1/240</code>) cho cả gốc cũ lẫn tiền gửi mới.
+                      Hỏi đầu tháng 25 anh Hùng rút được bao nhiêu triệu đồng (làm tròn đến hàng đơn vị)?
+                    </p>
+                  </div>
+                )}
+
+                {ngheAnTab === 'timeline' && (
+                  <div className="space-y-2.5">
+                    <img
+                      src="/assets/aistudio/image_2e0eb888.png"
+                      alt="Bảng công thức lãi kép gửi định kỳ và sơ đồ trục thời gian T1 đến T25"
+                      className="w-full rounded-[8px] border border-[var(--border-subtle)] bg-white"
+                    />
+                    <div className="text-xs text-[var(--text-secondary)]">
+                      Trục thời gian tách rõ 2 chặng: <strong className="text-amber-500">12 tháng đầu (4%/năm)</strong> dồn về mốc <code className="font-mono">T₁₂</code>, sau đó cả khối tiền cũ lẫn 12 khoản gửi mới cùng chạy theo <strong className="text-cyan-400">12 tháng sau (5%/năm)</strong> đến mốc <code className="font-mono">T₂₅</code>.
+                    </div>
+                  </div>
+                )}
+
+                {ngheAnTab === 'solution' && (
+                  <div className="space-y-3">
+                    <img
+                      src="/assets/aistudio/image_77327234.png"
+                      alt="Lời giải chi tiết phần a và thông số ban đầu"
+                      className="w-full rounded-[8px] border border-[var(--border-subtle)] bg-white"
+                    />
+                    <img
+                      src="/assets/aistudio/image_6b4c3fa8.png"
+                      alt="Lời giải chi tiết Giai đoạn 1 và Giai đoạn 2"
+                      className="w-full rounded-[8px] border border-[var(--border-subtle)] bg-white"
+                    />
+                    <p className="text-[11.5px] text-amber-500 dark:text-amber-400">
+                      Lưu ý kiểm toán số học: ảnh gốc làm tròn trung gian <code className="font-mono">T₁₂ ≈ 122,6334</code>; khi bấm không làm tròn bằng engine máy tính chuẩn ra <code className="font-mono">T₁₂ = {formatVND(anhHung.stage1End)}</code> và tổng cuối <code className="font-mono">T₂₅ = {formatVND(anhHung.stage2End)}</code> (cùng làm tròn thành <strong>252 triệu đồng</strong>).
+                    </p>
+                  </div>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-y border-[var(--border-subtle)] py-4">
                 <div>
-                  <div className="text-xs text-[var(--text-muted)]">Hết Giai đoạn 1 (T12)</div>
+                  <div className="text-xs text-[var(--text-muted)]">Hết Giai đoạn 1 (T₁₂)</div>
                   <div className="mt-1 font-mono font-bold text-lg whitespace-nowrap">
                     {formatVND(anhHung.stage1End)}
                   </div>
@@ -949,9 +1084,12 @@ export function CurriculumView({
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-[var(--text-muted)]">Kết quả cuối Giai đoạn 2 (T24)</div>
+                  <div className="text-xs text-[var(--text-muted)]">Đầu tháng 25 (T₂₅)</div>
                   <div className="mt-1 font-mono font-bold text-lg accent-text whitespace-nowrap">
                     {formatVND(anhHung.stage2End)}
+                  </div>
+                  <div className="text-[11px] text-emerald-500 font-semibold mt-0.5">
+                    Làm tròn hàng đơn vị: 252 triệu đồng
                   </div>
                 </div>
               </div>
@@ -974,7 +1112,7 @@ export function CurriculumView({
                 <div className="font-semibold">Công thức từng giai đoạn (đầu kỳ):</div>
                 <MathExpression latex={String.raw`S_{12} = 10\left[\frac{(1+i_1)^{12}-1}{i_1}\right](1+i_1),\quad S_{24} = S_{12}(1+i_2)^{12} + 10\left[\frac{(1+i_2)^{12}-1}{i_2}\right](1+i_2)`} display />
                 <p className="text-xs text-[var(--text-muted)]">
-                  Tổng tiền lãi sinh ra sau 2 năm: <strong className="font-mono whitespace-nowrap">{formatVND(anhHung.totalInterest)}</strong>. Làm tròn đến đồng VND gần nhất.
+                  Tổng tiền lãi sinh ra sau 2 năm: <strong className="font-mono whitespace-nowrap">{formatVND(anhHung.totalInterest)}</strong>.
                 </p>
               </div>
             </section>
@@ -1002,9 +1140,20 @@ export function CurriculumView({
                 </button>
               </div>
 
-              <div className="overflow-x-auto surface-elevated p-4">
+              <div className="overflow-x-auto surface-elevated p-4 space-y-3">
                 <MathExpression latex={String.raw`M = V\cdot\frac{i}{1-(1+i)^{-n}} \approx 9\,995\,231\;\text{₫/tháng}`} display />
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                  <span className="mr-1 text-[var(--text-muted)]">Ký hiệu:</span>
+                  <FormulaSymbol symbol="M" meaning="Số tiền trả góp cố định mỗi tháng (gồm cả gốc lẫn lãi)." unit="₫/tháng" />
+                  <FormulaSymbol symbol="V" meaning="Tổng dư nợ gốc ban đầu (500.000.000 ₫)." unit="₫" />
+                  <FormulaSymbol symbol="i" meaning="Lãi suất tháng (i = 7,4%/12 ≈ 0,6167%/tháng)." unit="%/tháng" />
+                  <FormulaSymbol symbol="n" meaning="Tổng số tháng trả góp (60 tháng = 5 năm)." unit="tháng" />
+                </div>
               </div>
+              <FormulaGlossaryPanel
+                title="Bảng chú thích công thức vay trả góp (đóng/mở)"
+                items={COMMON_FORMULA_GLOSSARY.bai6}
+              />
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
@@ -1074,6 +1223,19 @@ export function CurriculumView({
                   </div>
                 </div>
               </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                <span className="mr-1 text-[var(--text-muted)]">Ký hiệu:</span>
+                <FormulaSymbol symbol="PV / P" meaning="Giá trị hiện tại cần bỏ vào ngay hôm nay." unit="₫" />
+                <FormulaSymbol symbol="A" meaning="Số tiền mục tiêu tương lai (100.000.000 ₫)." unit="₫" />
+                <FormulaSymbol symbol="r" meaning="Lãi suất năm dùng để chiết khấu (6%/năm)." unit="%/năm" />
+                <FormulaSymbol symbol="n" meaning="Số kỳ ghép lãi mỗi năm (1 hoặc 12)." unit="kỳ/năm" />
+                <FormulaSymbol symbol="t" meaning="Thời gian chờ đạt mục tiêu (2 năm)." unit="năm" />
+              </div>
+              <FormulaGlossaryPanel
+                title="Bảng chú thích công thức chiết khấu PV (đóng/mở)"
+                items={COMMON_FORMULA_GLOSSARY.bai7}
+              />
 
               <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
                 Nhận xét: Cùng lãi suất niêm yết 6%/năm, ghép lãi theo tháng giúp bạn cần chuẩn bị ít vốn ban đầu hơn nhờ lãi được nhập gốc dày hơn (chênh lệch ~280.935 ₫ trên mỗi 100 triệu mục tiêu).
@@ -1148,21 +1310,38 @@ export function CurriculumView({
                 <div className="surface-card p-5 flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <div className="text-sm font-semibold">
-                      {isCompleted ? `Đã hoàn thành ${meta.badge}` : `Sẵn sàng đánh dấu hoàn thành ${meta.badge}?`}
+                      {isCompleted
+                        ? `Đã hoàn thành ${meta.badge} ✓ (không thể hủy đánh dấu)`
+                        : `Hoàn tất lộ trình ${meta.badge}`}
                     </div>
                     <div className="text-xs text-[var(--text-muted)]">
-                      Cộng ngay +40 XP vào tiến độ học tập lớp 12A1 của bạn.
+                      {isCompleted
+                        ? 'Bạn đã nhận trọn +40 XP của bài này. Hãy chuyển sang phần tiếp theo.'
+                        : 'Điểm +40 XP sẽ cộng cố định một lần khi bạn hoàn thành và tiếp tục lộ trình.'}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onToggleComplete(meta.slug, !isCompleted)}
-                    className={`px-4 py-2 text-xs font-semibold rounded-[8px] cursor-pointer whitespace-nowrap ${
-                      isCompleted ? 'btn-secondary text-emerald-500' : 'accent-btn'
-                    }`}
-                  >
-                    {isCompleted ? 'Đã hoàn thành ✓' : 'Hoàn thành bài (+40 XP)'}
-                  </button>
+                  {isCompleted ? (
+                    <span className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-[8px] border border-emerald-500/40 bg-emerald-500/10 text-emerald-500 whitespace-nowrap">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Đã hoàn thành (+40 XP)
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onCompleteLesson(meta.slug);
+                        if (chapter !== 'bai7') {
+                          handleSelectChapter(chapter === 'bai5' ? 'bai6' : 'bai7');
+                        }
+                      }}
+                      className="accent-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-[8px] cursor-pointer whitespace-nowrap"
+                    >
+                      {chapter !== 'bai7'
+                        ? `Hoàn thành ${meta.badge} & sang ${chapter === 'bai5' ? 'Bài 6' : 'Bài 7'}`
+                        : 'Hoàn thành Bài 7 (100% Chuyên đề)'}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1231,19 +1410,25 @@ export function CurriculumView({
             ) : chapter !== 'bai7' ? (
               <button
                 type="button"
-                onClick={() => handleSelectChapter(chapter === 'bai5' ? 'bai6' : 'bai7')}
+                onClick={() => {
+                  onCompleteLesson(meta.slug);
+                  handleSelectChapter(chapter === 'bai5' ? 'bai6' : 'bai7');
+                }}
                 className="accent-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs cursor-pointer"
               >
-                Sang {chapter === 'bai5' ? 'Bài 6' : 'Bài 7'}
+                {isCompleted ? `Sang ${chapter === 'bai5' ? 'Bài 6' : 'Bài 7'}` : `Hoàn thành & sang ${chapter === 'bai5' ? 'Bài 6' : 'Bài 7'}`}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             ) : (
               <button
                 type="button"
-                onClick={onOpenFinance}
+                onClick={() => {
+                  onCompleteLesson(meta.slug);
+                  if (isCompleted) onOpenFinance();
+                }}
                 className="accent-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs cursor-pointer"
               >
-                Mở Sổ quỹ 12A1
+                {isCompleted ? 'Mở Sổ quỹ 12A1' : 'Hoàn thành trọn bộ 3 bài'}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             )}

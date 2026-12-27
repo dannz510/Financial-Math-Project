@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ArrowRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { MathExpression } from './MathExpression.tsx';
 import { formatVND } from '../engines/financialEngine.ts';
 
@@ -8,21 +8,67 @@ interface InflationStoryAnimationProps {
 }
 
 const SCENES = [
-  { id: 0, label: '1. Năm 2026', title: 'Cầm 100k, sống như đại gia' },
-  { id: 1, label: '2. 10 năm sau', title: 'Tiền không rách, nhưng món đồ biến mất' },
-  { id: 2, label: '3. Toán học hóa', title: 'Công thức chiết khấu & Fisher' },
-  { id: 3, label: '4. Chốt vấn đề', title: 'Lãi suất danh nghĩa ≠ sức mua thật' },
+  {
+    id: 0,
+    label: '1. Năm 2026',
+    title: 'Cầm 100k, sống như đại gia',
+    narration:
+      'Năm 2026, cầm đúng tờ một trăm nghìn đồng đi học hôm nay, bạn mua thoải mái ba món: một ly trà sữa bốn mươi nghìn, một phần bánh tráng ba mươi nghìn, và một ly cà phê ba mươi nghìn. Sức mua tròn một trăm phần trăm.',
+  },
+  {
+    id: 1,
+    label: '2. 10 năm sau',
+    title: 'Tiền không rách, nhưng món đồ biến mất',
+    narration:
+      'Mười năm trôi qua, đến năm 2036. Tờ tiền vẫn in số một trăm nghìn đồng, không hề rách. Nhưng lạm phát đã âm thầm đẩy giá từng món tăng lên mỗi năm. Cùng tờ tiền đó, giờ bạn không thể mua đủ cả ba món nữa.',
+  },
+  {
+    id: 2,
+    label: '3. Toán học hóa',
+    title: 'Công thức chiết khấu & Fisher',
+    narration:
+      'Đứng sau ly cà phê biến mất là hai công thức rất quan trọng của Toán lớp 12: công thức chiết khấu sức mua thực tế sau mười năm, và phương trình Fisher để tìm lãi suất thực sau khi trừ lạm phát.',
+  },
+  {
+    id: 3,
+    label: '4. Chốt vấn đề',
+    title: 'Lãi suất danh nghĩa ≠ sức mua thật',
+    narration:
+      'Bài học cốt lõi cần nhớ: đừng bao giờ tin con số lãi suất ghi trên quảng cáo nếu chưa trừ đi tỷ lệ lạm phát. Chỉ khi lãi suất thực lớn hơn không, đồng tiền của bạn mới thực sự sinh lời.',
+  },
 ] as const;
 
 export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimationProps) {
   const [scene, setScene] = useState<number>(0);
   const [playing, setPlaying] = useState<boolean>(false);
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
+  const [speechRate, setSpeechRate] = useState<number>(0.85);
   const [inflationPct, setInflationPct] = useState<number>(4);
   const [savingRatePct, setSavingRatePct] = useState<number>(6);
+  const fallbackTimerRef = useRef<number | null>(null);
+
+  const stopSpeech = useCallback(() => {
+    if (fallbackTimerRef.current !== null) {
+      window.clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    } catch {
+      // Ignore speech synthesis errors on restricted browsers
+    }
+  }, []);
+
+  // Stop narration when component unmounts
+  useEffect(() => stopSpeech, [stopSpeech]);
 
   useEffect(() => {
+    stopSpeech();
     if (!playing) return;
-    const id = window.setInterval(() => {
+
+    const advance = () => {
       setScene((prev) => {
         if (prev >= SCENES.length - 1) {
           setPlaying(false);
@@ -30,9 +76,43 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
         }
         return prev + 1;
       });
-    }, 3800);
-    return () => window.clearInterval(id);
-  }, [playing]);
+    };
+
+    const canSpeak =
+      voiceEnabled && typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+    if (canSpeak) {
+      try {
+        const utter = new SpeechSynthesisUtterance(SCENES[scene].narration);
+        utter.lang = 'vi-VN';
+        utter.rate = speechRate;
+        utter.pitch = 1.0;
+        const voices = window.speechSynthesis.getVoices();
+        const viVoice = voices.find((v) => v.lang.toLowerCase().includes('vi'));
+        if (viVoice) utter.voice = viVoice;
+
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          fallbackTimerRef.current = window.setTimeout(advance, 900);
+        };
+        utter.onend = finish;
+        utter.onerror = finish;
+        window.speechSynthesis.speak(utter);
+
+        // Safety fallback in case browser speech engine stalls silently
+        fallbackTimerRef.current = window.setTimeout(finish, 18000);
+        return stopSpeech;
+      } catch {
+        // Fall through to slower reading timer
+      }
+    }
+
+    // Slower reading interval when voice is muted or unavailable
+    fallbackTimerRef.current = window.setTimeout(advance, 8000);
+    return stopSpeech;
+  }, [playing, scene, voiceEnabled, speechRate, stopSpeech]);
 
   const g = inflationPct / 100;
   const years = 10;
@@ -58,7 +138,36 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
             Tờ 100k và cú lừa vô hình
           </h3>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-0.5 p-0.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[11px] font-mono">
+            {[0.75, 0.85, 1.0].map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setSpeechRate(r)}
+                className={`px-2 py-1 rounded-[6px] cursor-pointer transition-colors ${
+                  speechRate === r ? 'segment-active' : 'text-[var(--text-muted)]'
+                }`}
+                title="Tốc độ kể chuyện"
+              >
+                {r}×
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setVoiceEnabled((v) => {
+                if (v) stopSpeech();
+                return !v;
+              });
+            }}
+            aria-label={voiceEnabled ? 'Tắt giọng đọc tiếng Việt' : 'Bật giọng đọc tiếng Việt'}
+            title={voiceEnabled ? 'Đang bật giọng đọc tiếng Việt' : 'Đã tắt giọng đọc'}
+            className="btn-secondary p-2 cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center"
+          >
+            {voiceEnabled ? <Volume2 className="h-3.5 w-3.5 accent-text" /> : <VolumeX className="h-3.5 w-3.5 text-[var(--text-muted)]" />}
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -68,11 +177,12 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
             className="accent-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer whitespace-nowrap min-h-[38px]"
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
-            {playing ? 'Tạm dừng' : scene === SCENES.length - 1 ? 'Xem lại' : 'Phát câu chuyện'}
+            {playing ? 'Tạm dừng' : scene === SCENES.length - 1 ? 'Nghe lại' : 'Kể chuyện (Audio)'}
           </button>
           <button
             type="button"
             onClick={() => {
+              stopSpeech();
               setPlaying(false);
               setScene(0);
             }}
@@ -82,6 +192,12 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
+      </div>
+
+      {/* Live subtitle script bar */}
+      <div className="px-4 sm:px-6 py-2 text-xs text-[var(--text-secondary)] bg-[var(--bg-elevated)]/60 border-b border-[var(--border-subtle)] italic">
+        <span className="not-italic font-mono text-[10.5px] accent-text mr-2">Lời dẫn:</span>
+        {SCENES[scene].narration}
       </div>
 
       {/* Slim animated progress line */}
