@@ -12,6 +12,7 @@ import {
   Menu,
   Moon,
   Presentation,
+  Snowflake,
   Sun,
   Timer,
   Wallet,
@@ -43,6 +44,7 @@ import { PresentationView } from './components/views/PresentationView.tsx';
 import { TourGuide, TourTriggerButton, type TourContext } from './components/TourGuide.tsx';
 import { GoogleSignInButton } from './components/GoogleSignInButton.tsx';
 import { FireworksCelebration } from './components/FireworksCelebration.tsx';
+import { WinterOverlay } from './components/WinterOverlay.tsx';
 import { exportFullStudyPdf } from './utils/exportStudyPdf.ts';
 
 const CORE_LESSON_SLUGS = ['compound-interest', 'installment-loan', 'budgeting-and-class-fund'] as const;
@@ -64,6 +66,7 @@ const STORAGE_KEYS = {
   xp: 'finmath12_local_xp',
   lessons: 'finmath12_local_lessons',
   history: 'finmath12_local_history',
+  winter: 'finmath12_winter_mode',
 };
 
 type PrimaryTab = 'roadmap' | 'sandbox' | 'game' | 'finance' | 'practice';
@@ -153,6 +156,8 @@ export default function App() {
     const saved = safeGetStorage(STORAGE_KEYS.preset) as StylePreset | null;
     return saved && ['electric', 'swiss', 'neoglass'].includes(saved) ? saved : 'electric';
   });
+  const [winterMode, setWinterMode] = useState<boolean>(() => safeGetStorage(STORAGE_KEYS.winter) === 'true');
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   // Playful Tour Guide
   const [tourOpen, setTourOpen] = useState(false);
@@ -195,6 +200,11 @@ export default function App() {
     document.documentElement.setAttribute('data-preset', preset);
     safeSetStorage(STORAGE_KEYS.preset, preset);
   }, [preset]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('winter-mode', winterMode);
+    safeSetStorage(STORAGE_KEYS.winter, String(winterMode));
+  }, [winterMode]);
 
   // Auth & Cloud SQL State
   const [user, setUser] = useState<User | null>(null);
@@ -514,7 +524,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+    <div className={`min-h-screen flex ${winterMode ? 'winter-mode' : ''}`} style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
       {/* Mobile Sidebar Backdrop */}
       {mobileMenuOpen && (
         <div
@@ -728,15 +738,39 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                exportFullStudyPdf();
-                notify('Đang chuẩn bị bản PDF trọn bộ kiến thức & đáp án...');
+              disabled={isExportingPdf}
+              onClick={async () => {
+                if (isExportingPdf) return;
+                setIsExportingPdf(true);
+                notify('Đang tạo PDF tiếng Việt... không đóng trang.');
+                try {
+                  await exportFullStudyPdf();
+                  notify('Đã tải PDF trọn bộ chuyên đề.');
+                } catch (error) {
+                  notify(error instanceof Error ? error.message : 'Không thể tạo PDF lúc này.');
+                } finally {
+                  setIsExportingPdf(false);
+                }
               }}
-              className="btn-secondary inline-flex items-center gap-1.5 h-9 px-3 text-[12.5px] cursor-pointer whitespace-nowrap"
+              className="btn-secondary inline-flex items-center gap-1.5 h-9 px-3 text-[12.5px] cursor-pointer whitespace-nowrap disabled:opacity-60"
               title="Xuất toàn bộ kiến thức, bài tập và đáp án ra PDF"
             >
-              <FileDown className="h-3.5 w-3.5 accent-text" />
-              <span className="hidden sm:inline">Xuất PDF</span>
+              {isExportingPdf ? (
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              ) : (
+                <FileDown className="h-3.5 w-3.5 accent-text" />
+              )}
+              <span className="hidden sm:inline">{isExportingPdf ? 'Đang tạo...' : 'Xuất PDF'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setWinterMode((value) => !value)}
+              className={`btn-secondary inline-flex items-center gap-1.5 h-9 px-3 text-[12.5px] cursor-pointer whitespace-nowrap ${winterMode ? 'ring-2 ring-cyan-300/60' : ''}`}
+              title={winterMode ? 'Tắt chế độ Mùa Đông vui nhộn' : 'Bật chế độ Mùa Đông vui nhộn'}
+              aria-pressed={winterMode}
+            >
+              <Snowflake className={`h-3.5 w-3.5 ${winterMode ? 'text-cyan-300' : 'accent-text'}`} />
+              <span className="hidden sm:inline">{winterMode ? 'Tắt Winter' : 'Winter 3D'}</span>
             </button>
             <TourTriggerButton onClick={() => setTourOpen(true)} />
             <button
@@ -890,6 +924,8 @@ export default function App() {
           );
         })}
       </nav>
+
+      {winterMode && <WinterOverlay />}
 
       {/* Playful Interactive Spotlight Tour Guide */}
       <TourGuide

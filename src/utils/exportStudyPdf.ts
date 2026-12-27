@@ -18,7 +18,7 @@ function escapeHtml(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-export function exportFullStudyPdf(): void {
+export async function exportFullStudyPdf(): Promise<void> {
   const anhHung = calculateAnhHungScenario();
   const loan = generateLoanSchedule(500_000_000, 7.4, 60);
   const pvAnnual = calculateFormula('FIN-08', { A: 100_000_000, rPct: 6, n: 1, t: 2 });
@@ -221,26 +221,66 @@ export function exportFullStudyPdf(): void {
 </body>
 </html>`;
 
-  const iframe = document.createElement('iframe');
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = '0';
-  iframe.srcdoc = html;
+  const host = document.createElement('div');
+  host.id = 'finmath-pdf-render-host';
+  host.style.position = 'fixed';
+  host.style.left = '-10000px';
+  host.style.top = '0';
+  host.style.width = '794px';
+  host.style.background = '#ffffff';
+  host.style.zIndex = '-1';
+  host.innerHTML = html;
+  document.body.appendChild(host);
 
-  document.body.appendChild(iframe);
-  iframe.onload = () => {
-    window.setTimeout(() => {
-      try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-      } finally {
-        window.setTimeout(() => {
-          iframe.remove();
-        }, 2500);
-      }
-    }, 350);
-  };
+  try {
+    await document.fonts.ready;
+    const images = Array.from(host.querySelectorAll('img'));
+    await Promise.all(images.map((image) => image.complete
+      ? Promise.resolve()
+      : new Promise<void>((resolve) => {
+          image.onload = () => resolve();
+          image.onerror = () => resolve();
+        })));
+
+    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+      import('html2canvas'),
+      import('jspdf'),
+    ]);
+    const canvas = await html2canvas(host, {
+      useCORS: true,
+      scale: 2,
+      backgroundColor: '#ffffff',
+      windowWidth: 794,
+      logging: false,
+    });
+
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const imageWidth = pageWidth;
+    const pagePixelHeight = Math.floor((canvas.width * pageHeight) / pageWidth);
+    const pageCanvas = document.createElement('canvas');
+    pageCanvas.width = canvas.width;
+    pageCanvas.height = pagePixelHeight;
+    const ctx = pageCanvas.getContext('2d');
+
+    let renderedHeight = 0;
+    let pageIndex = 0;
+    while (renderedHeight < canvas.height && ctx) {
+      const remaining = canvas.height - renderedHeight;
+      pageCanvas.height = Math.min(pagePixelHeight, remaining);
+      ctx.clearRect(0, 0, pageCanvas.width, pageCanvas.height);
+      ctx.drawImage(canvas, 0, renderedHeight, canvas.width, pageCanvas.height, 0, 0, canvas.width, pageCanvas.height);
+      const image = pageCanvas.toDataURL('image/jpeg', 0.92);
+      if (pageIndex > 0) pdf.addPage();
+      const sliceHeight = (pageCanvas.height * pageWidth) / pageCanvas.width;
+      pdf.addImage(image, 'JPEG', 0, 0, pageWidth, Math.min(pageHeight, sliceHeight), undefined, 'FAST');
+      renderedHeight += pageCanvas.height;
+      pageIndex += 1;
+    }
+
+    pdf.save('FinMath-12-Chuyen-De-Toan-Tai-Chinh.pdf');
+  } finally {
+    host.remove();
+  }
 }

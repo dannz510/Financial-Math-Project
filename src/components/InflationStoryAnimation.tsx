@@ -38,81 +38,55 @@ const SCENES = [
   },
 ] as const;
 
+function formatAudioTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const minutes = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${minutes}:${String(secs).padStart(2, '0')}`;
+}
+
 export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimationProps) {
   const [scene, setScene] = useState<number>(0);
   const [playing, setPlaying] = useState<boolean>(false);
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
   const [speechRate, setSpeechRate] = useState<number>(0.85);
+  const [volume, setVolume] = useState<number>(0.8);
+  const [currentTime, setCurrentTime] = useState<number>(0);
+  const [duration, setDuration] = useState<number>(0);
+  const [audioStatus, setAudioStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [inflationPct, setInflationPct] = useState<number>(4);
   const [savingRatePct, setSavingRatePct] = useState<number>(6);
-  const fallbackTimerRef = useRef<number | null>(null);
 
-  const stopSpeech = useCallback(() => {
-    if (fallbackTimerRef.current !== null) {
-      window.clearTimeout(fallbackTimerRef.current);
-      fallbackTimerRef.current = null;
-    }
+  const stopAndResetAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.pause();
     try {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      audio.currentTime = 0;
     } catch {
-      // Ignore speech synthesis errors on restricted browsers
+      // Ignore reset errors while metadata is not ready.
     }
+    setPlaying(false);
+    setCurrentTime(0);
   }, []);
 
-  // Stop narration when component unmounts
-  useEffect(() => stopSpeech, [stopSpeech]);
-
   useEffect(() => {
-    stopSpeech();
-    if (!playing) return;
-
-    const advance = () => {
-      setScene((prev) => {
-        if (prev >= SCENES.length - 1) {
-          setPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
-    };
-
-    const canSpeak =
-      voiceEnabled && typeof window !== 'undefined' && 'speechSynthesis' in window;
-
-    if (canSpeak) {
-      try {
-        const utter = new SpeechSynthesisUtterance(SCENES[scene].narration);
-        utter.lang = 'vi-VN';
-        utter.rate = speechRate;
-        utter.pitch = 1.0;
-        const voices = window.speechSynthesis.getVoices();
-        const viVoice = voices.find((v) => v.lang.toLowerCase().includes('vi'));
-        if (viVoice) utter.voice = viVoice;
-
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          fallbackTimerRef.current = window.setTimeout(advance, 900);
-        };
-        utter.onend = finish;
-        utter.onerror = finish;
-        window.speechSynthesis.speak(utter);
-
-        // Safety fallback in case browser speech engine stalls silently
-        fallbackTimerRef.current = window.setTimeout(finish, 18000);
-        return stopSpeech;
-      } catch {
-        // Fall through to slower reading timer
-      }
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.pause();
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // Ignore reset errors while metadata is not ready.
     }
+    setPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setAudioStatus('loading');
+  }, [scene]);
 
-    // Slower reading interval when voice is muted or unavailable
-    fallbackTimerRef.current = window.setTimeout(advance, 8000);
-    return stopSpeech;
-  }, [playing, scene, voiceEnabled, speechRate, stopSpeech]);
+  useEffect(() => () => stopAndResetAudio(), [stopAndResetAudio]);
 
   const g = inflationPct / 100;
   const years = 10;
@@ -139,12 +113,39 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <audio
+            ref={audioRef}
+            src={`/VOICE${scene + 1}.mp3`}
+            preload="metadata"
+            playsInline
+            onLoadedMetadata={(event) => {
+              const audio = event.currentTarget;
+              setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+              setAudioStatus('ready');
+              audio.volume = voiceEnabled ? volume : 0;
+              audio.playbackRate = speechRate;
+            }}
+            onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+            onEnded={() => {
+              if (scene < SCENES.length - 1) setScene((value) => value + 1);
+              else {
+                setPlaying(false);
+                setCurrentTime(0);
+              }
+            }}
+            onWaiting={() => setAudioStatus('loading')}
+            onCanPlay={() => setAudioStatus('ready')}
+            onError={() => setAudioStatus('error')}
+          />
           <div className="inline-flex items-center gap-0.5 p-0.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[11px] font-mono">
             {[0.75, 0.85, 1.0].map((r) => (
               <button
                 key={r}
                 type="button"
-                onClick={() => setSpeechRate(r)}
+                onClick={() => {
+                  setSpeechRate(r);
+                  if (audioRef.current) audioRef.current.playbackRate = r;
+                }}
                 className={`px-2 py-1 rounded-[6px] cursor-pointer transition-colors ${
                   speechRate === r ? 'segment-active' : 'text-[var(--text-muted)]'
                 }`}
@@ -157,10 +158,9 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
           <button
             type="button"
             onClick={() => {
-              setVoiceEnabled((v) => {
-                if (v) stopSpeech();
-                return !v;
-              });
+              const nextMuted = voiceEnabled;
+              setVoiceEnabled(!nextMuted);
+              if (audioRef.current) audioRef.current.volume = nextMuted ? 0 : volume;
             }}
             aria-label={voiceEnabled ? 'Tắt giọng đọc tiếng Việt' : 'Bật giọng đọc tiếng Việt'}
             title={voiceEnabled ? 'Đang bật giọng đọc tiếng Việt' : 'Đã tắt giọng đọc'}
@@ -170,9 +170,25 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (!playing && scene === SCENES.length - 1) setScene(0);
-              setPlaying((p) => !p);
+            onClick={async () => {
+              const audio = audioRef.current;
+              if (!audio) return;
+              if (playing) {
+                audio.pause();
+                setPlaying(false);
+                return;
+              }
+              if (!voiceEnabled) setVoiceEnabled(true);
+              if (scene === SCENES.length - 1 && audio.ended) setScene(0);
+              audio.volume = voiceEnabled ? volume : 0;
+              audio.playbackRate = speechRate;
+              try {
+                await audio.play();
+                setPlaying(true);
+                setAudioStatus('ready');
+              } catch {
+                setAudioStatus('error');
+              }
             }}
             className="accent-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer whitespace-nowrap min-h-[38px]"
           >
@@ -182,8 +198,7 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
           <button
             type="button"
             onClick={() => {
-              stopSpeech();
-              setPlaying(false);
+              stopAndResetAudio();
               setScene(0);
             }}
             aria-label="Quay về cảnh 1"
@@ -192,6 +207,46 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
+      </div>
+
+      <div className="px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35">
+        <input
+          aria-label="Tua bài nghe"
+          type="range"
+          min={0}
+          max={duration || 0}
+          step={0.1}
+          value={Math.min(currentTime, duration || 0)}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            if (audioRef.current) audioRef.current.currentTime = next;
+            setCurrentTime(next);
+          }}
+          className="fin-slider flex-1 min-w-[160px]"
+        />
+        <span className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+          {formatAudioTime(currentTime)} / {formatAudioTime(duration)}
+        </span>
+        <div className="flex items-center gap-2">
+          <Volume2 className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+          <input
+            aria-label="Âm lượng"
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={volume}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              setVolume(next);
+              if (audioRef.current) audioRef.current.volume = voiceEnabled ? next : 0;
+            }}
+            className="fin-slider w-20"
+          />
+        </div>
+        <span className={`text-[10.5px] ${audioStatus === 'error' ? 'text-rose-500' : 'text-[var(--text-muted)]'}`}>
+          {audioStatus === 'loading' ? 'Đang tải giọng đọc...' : audioStatus === 'error' ? 'Không tải được VOICE' : 'Giọng thật MP3'}
+        </span>
       </div>
 
       {/* Live subtitle script bar */}

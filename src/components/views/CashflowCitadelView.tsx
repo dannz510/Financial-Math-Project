@@ -110,6 +110,8 @@ export function CashflowCitadelView({
     speedKmh: 0,
     bankDeg: 0,
     targetStation: 'origin',
+    aimX: 50,
+    aimY: 50,
   });
 
   const scenario = scenarios[scenarioId];
@@ -440,6 +442,19 @@ export function CashflowCitadelView({
           <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-6">
             {/* Corner visor frames */}
             <div className="absolute inset-3 sm:inset-5 border border-cyan-400/40 rounded-[18px] shadow-[inset_0_0_50px_rgba(34,211,238,0.18)]" />
+
+            {/* World-to-screen reticle: clamped to the cockpit viewport and lerped by scene telemetry */}
+            <div
+              className="absolute h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border border-lime-300/75 transition-[left,top] duration-75 ease-out"
+              style={{
+                left: `${telemetry.aimX ?? 50}%`,
+                top: `${telemetry.aimY ?? 50}%`,
+                boxShadow: '0 0 18px rgba(163,230,53,.34), inset 0 0 8px rgba(34,211,238,.22)',
+                transform: `translate(-50%, -50%) rotate(${telemetry.bankDeg}deg)`,
+              }}
+            >
+              <div className="absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime-300" />
+            </div>
 
             {/* Top cockpit telemetry bar */}
             <div className="relative flex items-center justify-between text-[11px] sm:text-xs font-mono text-cyan-300">

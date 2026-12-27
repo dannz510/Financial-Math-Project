@@ -355,3 +355,50 @@ input[type="range"].fin-slider::-webkit-slider-thumb:hover {
     display: none !important;
   }
 }
+
+/* Playful Winter mode: isolated, optional visual layer */
+.winter-mode .surface-card,
+.winter-mode .surface-elevated,
+.winter-mode .surface-sidebar,
+.winter-mode header,
+.winter-mode nav,
+.winter-mode .btn-secondary {
+  backdrop-filter: blur(10px) saturate(125%);
+  -webkit-backdrop-filter: blur(10px) saturate(125%);
+}
+
+.winter-mode .surface-card,
+.winter-mode .surface-elevated,
+.winter-mode .btn-secondary,
+.winter-mode .accent-btn {
+  border-color: rgba(125, 211, 252, 0.28);
+  box-shadow: 0 10px 30px rgba(56, 189, 248, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  animation: winterFloat 5.5s ease-in-out infinite;
+}
+
+@keyframes winterFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-1.5px) rotate(-0.15deg); }
+}
+
+.winter-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.winter-mode main,
+.winter-mode footer {
+  position: relative;
+  z-index: 20;
+}
+
+.winter-model-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.winter-model-stage canvas { display: block; }

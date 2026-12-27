@@ -21,6 +21,8 @@ export interface FlightTelemetry {
   speedKmh: number;
   bankDeg: number;
   targetStation: CitadelStationKey;
+  aimX?: number;
+  aimY?: number;
 }
 
 interface CashflowCitadelSceneProps {
@@ -1245,12 +1247,19 @@ export function CashflowCitadelScene({
         const totalProgress = (activeSegmentIdx + u) / flightSegments.length;
         if (elapsed - lastTelemetryEmit > 0.08) {
           lastTelemetryEmit = elapsed;
+          const targetWorld = STATION_SPECS[flightTarget].target.clone();
+          camera.updateMatrixWorld();
+          targetWorld.project(camera);
+          const aimX = THREE.MathUtils.clamp(50 + targetWorld.x * 40, 10, 90);
+          const aimY = THREE.MathUtils.clamp(50 - targetWorld.y * 38, 12, 88);
           onTelemetryRef.current?.({
             flying: true,
             progress: totalProgress,
             speedKmh: Math.round(520 + Math.sin(u * Math.PI) * 340),
             bankDeg: Math.round(THREE.MathUtils.radToDeg(bankRad)),
             targetStation: flightTarget,
+            aimX,
+            aimY,
           });
         }
 
