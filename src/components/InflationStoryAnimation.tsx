@@ -11,30 +11,30 @@ const SCENES = [
   {
     id: 0,
     label: '1. Năm 2026',
-    title: 'Cầm 100k, sống như đại gia',
+    title: 'Cầm một trăm nghìn, mua sắm thoải mái',
     narration:
-      'Năm 2026, cầm đúng tờ một trăm nghìn đồng đi học hôm nay, bạn mua thoải mái ba món: một ly trà sữa bốn mươi nghìn, một phần bánh tráng ba mươi nghìn, và một ly cà phê ba mươi nghìn. Sức mua tròn một trăm phần trăm.',
+      'Hôm nay là năm hai nghìn không trăm hai mươi sáu. Bạn Minh cầm đúng tờ một trăm nghìn đồng đến cổng trường. Minh mua được trọn bộ ba món quen thuộc. Một ly trà sữa bốn mươi nghìn đồng. Một phần bánh tráng trộn ba mươi nghìn đồng. Và thêm một ly cà phê sữa ba mươi nghìn đồng. Lúc này, tờ tiền vẫn giữ nguyên sức mua, tròn một trăm phần trăm.',
   },
   {
     id: 1,
-    label: '2. 10 năm sau',
-    title: 'Tiền không rách, nhưng món đồ biến mất',
+    label: '2. Mười năm sau',
+    title: 'Tiền không rách, nhưng đồ mua được ít đi',
     narration:
-      'Mười năm trôi qua, đến năm 2036. Tờ tiền vẫn in số một trăm nghìn đồng, không hề rách. Nhưng lạm phát đã âm thầm đẩy giá từng món tăng lên mỗi năm. Cùng tờ tiền đó, giờ bạn không thể mua đủ cả ba món nữa.',
+      'Thời gian trôi nhanh. Mười năm sau, đã là năm hai nghìn không trăm ba mươi sáu. Tờ một trăm nghìn đồng vẫn nằm gọn trong ví, mới tinh, không hề rách. Nhưng bạn Minh bỗng giật mình. Giá trà sữa, bánh tráng, và cà phê đều đã âm thầm tăng lên qua từng năm. Cùng một tờ tiền năm xưa, giờ Minh không còn mua đủ cả ba món nữa.',
   },
   {
     id: 2,
-    label: '3. Toán học hóa',
-    title: 'Công thức chiết khấu & Fisher',
+    label: '3. Lời giải toán học',
+    title: 'Công thức chiết khấu và Phi-sơ',
     narration:
-      'Đứng sau ly cà phê biến mất là hai công thức rất quan trọng của Toán lớp 12: công thức chiết khấu sức mua thực tế sau mười năm, và phương trình Fisher để tìm lãi suất thực sau khi trừ lạm phát.',
+      'Vì sao lại có chuyện lạ như vậy. Câu trả lời nằm ở hai công thức quen thuộc trong sách Toán lớp mười hai. Công thức thứ nhất giúp bạn tính sức mua thật sự còn lại sau mười năm. Công thức thứ hai mang tên nhà kinh tế Phi-sơ, dùng để tìm lãi suất thật sau khi đã trừ đi phần lạm phát.',
   },
   {
     id: 3,
-    label: '4. Chốt vấn đề',
-    title: 'Lãi suất danh nghĩa ≠ sức mua thật',
+    label: '4. Lời nhắn cuối bài',
+    title: 'Lãi suất ghi trên giấy khác sức mua thật',
     narration:
-      'Bài học cốt lõi cần nhớ: đừng bao giờ tin con số lãi suất ghi trên quảng cáo nếu chưa trừ đi tỷ lệ lạm phát. Chỉ khi lãi suất thực lớn hơn không, đồng tiền của bạn mới thực sự sinh lời.',
+      'Bài học quan trọng nhất dành cho chúng ta rất giản dị. Đừng vội mừng khi thấy con số lãi suất ghi trên bảng quảng cáo, nếu bạn chưa trừ đi mức tăng giá hằng năm. Chỉ khi lãi suất thật lớn hơn không, số tiền bạn để dành mới thật sự sinh lời, và bảo vệ được công sức của mình.',
   },
 ] as const;
 
@@ -133,9 +133,9 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
       {/* Header bar with scene step controls */}
       <div className="px-4 sm:px-6 py-3.5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="kicker text-xs">Câu chuyện trực quan · Bài 5</div>
+          <div className="kicker text-xs">Câu chuyện bằng giọng đọc · Bài 5</div>
           <h3 className="font-editorial text-lg sm:text-xl font-medium">
-            Tờ 100k và cú lừa vô hình
+            Tờ một trăm nghìn và nỗi lo vô hình
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -177,7 +177,7 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
             className="accent-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer whitespace-nowrap min-h-[38px]"
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
-            {playing ? 'Tạm dừng' : scene === SCENES.length - 1 ? 'Nghe lại' : 'Kể chuyện (Audio)'}
+            {playing ? 'Tạm dừng' : scene === SCENES.length - 1 ? 'Nghe lại' : 'Nghe kể chuyện'}
           </button>
           <button
             type="button"
@@ -236,7 +236,7 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
 
             <div className="md:col-span-7 space-y-4">
               <div className="text-sm sm:text-base font-medium leading-relaxed">
-                “Cầm đúng tờ 100k đi học hôm nay, bạn chốt nhẹ combo 3 món mà chẳng phải đắn đo.”
+                “Cầm đúng tờ một trăm nghìn đi học hôm nay, bạn Minh mua thoải mái ba món quen thuộc mà chẳng phải đắn đo.”
               </div>
               <div className="grid grid-cols-3 gap-2.5 sm:gap-3 text-center">
                 {[
@@ -265,10 +265,11 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="text-sm sm:text-base font-medium">
-                  Chạy nhanh thời gian: <span className="font-mono font-semibold accent-text">2026 → 2036</span>
+                  Đi nhanh qua thời gian:{' '}
+                  <span className="font-mono font-semibold accent-text">từ năm 2026 đến năm 2036</span>
                 </div>
                 <p className="text-xs sm:text-[13px] text-[var(--text-secondary)] mt-0.5">
-                  Tờ tiền vẫn in số 100.000 ₫, không hề rách — nhưng giá từng món đã âm thầm nhảy số.
+                  Tờ tiền vẫn in số một trăm nghìn đồng, không hề rách — nhưng giá từng món đã âm thầm tăng lên từng ngày.
                 </p>
               </div>
               <div className="font-mono text-xs px-3 py-1.5 rounded-[8px] border border-[var(--border-strong)] whitespace-nowrap">
@@ -294,7 +295,7 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
                     {formatVND(item.price)}
                   </div>
                   <div className="mt-1 text-[10.5px] text-[var(--text-muted)]">
-                    {item.ok ? 'Vẫn mua được' : 'Đứng hình · Hết tiền'}
+                    {item.ok ? 'Vẫn mua được' : 'Không đủ tiền mua'}
                   </div>
                 </div>
               ))}
@@ -322,10 +323,10 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7 space-y-4">
               <div className="text-sm font-medium text-[var(--text-secondary)]">
-                Đứng sau ly cà phê biến mất là hai phương trình chiết khấu và Fisher:
+                Đứng sau ly cà phê không còn mua được là hai công thức chiết khấu và Phi-sơ:
               </div>
               <div className="surface-elevated p-4 overflow-x-auto">
-                <div className="text-[11.5px] text-[var(--text-muted)] mb-1">Sức mua thực tế sau 10 năm</div>
+                <div className="text-[11.5px] text-[var(--text-muted)] mb-1">Sức mua thực tế sau mười năm</div>
                 <MathExpression
                   latex={`PV = \\frac{100\\,000}{(1 + ${(g).toFixed(3).replace('.', '{,}')})^{10}} \\approx ${purchasingPower.toLocaleString('de-DE')}\\text{ ₫}`}
                   display
@@ -333,7 +334,7 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
                 />
               </div>
               <div className="surface-elevated p-4 overflow-x-auto">
-                <div className="text-[11.5px] text-[var(--text-muted)] mb-1">Lãi suất thực (Phương trình Fisher)</div>
+                <div className="text-[11.5px] text-[var(--text-muted)] mb-1">Lãi suất thực theo phương trình Phi-sơ</div>
                 <MathExpression
                   latex={`r_{\\text{thực}} = \\frac{1 + ${(savingRatePct / 100).toFixed(2).replace('.', '{,}')}}{1 + ${g.toFixed(3).replace('.', '{,}')}} - 1 \\approx ${rRealExact.toFixed(2).replace('.', '{,}')}\\%\\text{/năm}`}
                   display
@@ -361,7 +362,7 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
 
               <label className="block">
                 <div className="flex justify-between mb-1.5">
-                  <span>Lạm phát CPI (g)</span>
+                  <span>Mức tăng giá hằng năm (g)</span>
                   <span className="font-mono font-semibold tabular-nums">{inflationPct.toFixed(1)}%/năm</span>
                 </div>
                 <input
@@ -381,7 +382,7 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
                   <strong className="font-mono tabular-nums">{rRealApprox.toFixed(2).replace('.', ',')}%</strong>
                 </div>
                 <div>
-                  Chính xác Fisher:{' '}
+                  Kết quả theo Phi-sơ:{' '}
                   <strong className={`font-mono tabular-nums ${rRealExact < 0 ? 'accent-tertiary-text' : 'accent-text'}`}>
                     {rRealExact.toFixed(2).replace('.', ',')}%/năm
                   </strong>
@@ -411,7 +412,7 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
                   onClick={onJumpToLab}
                   className="accent-btn inline-flex items-center gap-2 px-5 py-2.5 text-sm cursor-pointer whitespace-nowrap"
                 >
-                  Tự kéo mô hình lạm phát 3D
+                  Tự thử mô hình lạm phát ba chiều
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
