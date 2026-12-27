@@ -133,7 +133,7 @@ export function PracticeView({ xp, streakDays, onRecordAttempt }: PracticeViewPr
         </div>
 
         {/* Gamified XP & Streak strip */}
-        <div className="flex items-center gap-4 px-4 py-2 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[13px]">
+        <div data-tour="practice-xp" className="flex items-center gap-4 px-4 py-2 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[13px]">
           <div className="flex items-center gap-1.5 font-medium">
             <Award className="h-4 w-4 accent-text" />
             <span>Cấp {level} · {xp} XP</span>
@@ -147,7 +147,7 @@ export function PracticeView({ xp, streakDays, onRecordAttempt }: PracticeViewPr
       </div>
 
       {/* Mode Tabs */}
-      <div className="flex flex-wrap gap-0.5 p-1 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] w-fit">
+      <div data-tour="practice-tabs" className="flex flex-wrap gap-0.5 p-1 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] w-fit">
         {([
           { id: 'quiz', label: `Trắc nghiệm (${QUIZ_QUESTIONS.length})` },
           { id: 'calc', label: `Tính nhanh (${CALC_CHALLENGES.length})` },

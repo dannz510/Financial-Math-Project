@@ -35,6 +35,7 @@ import {
 } from '../../engines/financialEngine.ts';
 import { InflationStoryAnimation } from '../InflationStoryAnimation.tsx';
 import { MathExpression } from '../MathExpression.tsx';
+import { LessonModels3D } from '../three/LessonModels3D.tsx';
 
 export type ChapterId = 'bai5' | 'bai6' | 'bai7';
 
@@ -385,7 +386,7 @@ export function CurriculumView({
             Quay lại tổng quan lộ trình
           </button>
 
-          <div className="flex items-center gap-1 p-1 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+          <div data-tour="curriculum-chapters" className="flex items-center gap-1 p-1 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
             {(['bai5', 'bai6', 'bai7'] as ChapterId[]).map((id) => {
               const active = chapter === id;
               const done = completedLessons.includes(CHAPTER_META[id].slug);
@@ -418,7 +419,7 @@ export function CurriculumView({
 
       {/* Linear 4-Step Vertical / Responsive Stepper Rail */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <aside className="lg:col-span-3 surface-card p-3 sm:p-4 lg:sticky lg:top-20">
+        <aside data-tour="curriculum-stepper" className="lg:col-span-3 surface-card p-3 sm:p-4 lg:sticky lg:top-20">
           <div className="text-[11px] font-medium text-[var(--text-muted)] px-2 mb-2.5">
             Các bước hoàn thành bài
           </div>
@@ -467,7 +468,7 @@ export function CurriculumView({
         </aside>
 
         {/* Active Step Content */}
-        <div className="lg:col-span-9 space-y-6 min-w-0">
+        <div data-tour="curriculum-content" className="lg:col-span-9 space-y-6 min-w-0">
           {/* ==================== STEP 1: BỐI CẢNH & LÝ THUYẾT ==================== */}
           {activeStep === 0 && (
             <section className="space-y-5">
@@ -528,6 +529,7 @@ export function CurriculumView({
           {/* ==================== STEP 2: KỂ CHUYỆN & MÔ PHỎNG ==================== */}
           {activeStep === 1 && chapter === 'bai5' && (
             <section className="space-y-6">
+              <LessonModels3D mode="bai5" isDark={isDark} compact inflationPct={4} ratePct={8} years={10} />
               <InflationStoryAnimation onJumpToLab={() => onOpenSandbox('lab')} />
 
               {/* Continuous Compounding Limit (n -> infinity => e) */}
@@ -673,7 +675,9 @@ export function CurriculumView({
           )}
 
           {activeStep === 1 && chapter === 'bai6' && (
-            <section className="surface-card p-5 sm:p-6 space-y-5">
+            <section className="space-y-6">
+              <LessonModels3D mode="bai6" isDark={isDark} compact ratePct={loanR} />
+              <div className="surface-card p-5 sm:p-6 space-y-5">
               <div>
                 <div className="kicker">Trực quan hóa dư nợ giảm dần</div>
                 <h2 className="mt-1 font-editorial text-xl sm:text-2xl font-medium">
@@ -742,11 +746,13 @@ export function CurriculumView({
                   </div>
                 </div>
               </div>
+              </div>
             </section>
           )}
 
           {activeStep === 1 && chapter === 'bai7' && (
             <section className="space-y-6">
+              <LessonModels3D mode="bai7" isDark={isDark} compact ratePct={pvRate} years={pvYears} />
               {/* Interactive PV Frequency slider */}
               <div className="surface-card p-5 sm:p-6 space-y-4">
                 <div className="kicker">Chiết khấu ngược PV</div>

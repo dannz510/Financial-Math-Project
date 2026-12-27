@@ -22,7 +22,7 @@ import {
 } from '../../engines/financialEngine.ts';
 import { LESSONS } from '../../data/knowledgeCatalog.ts';
 
-export type AppView = 'home' | 'learn' | 'lab' | 'tools' | 'finance' | 'practice' | 'present';
+export type AppView = 'home' | 'learn' | 'lab' | 'tools' | 'game' | 'finance' | 'practice' | 'present';
 
 interface HomeViewProps {
   onNavigate: (view: AppView, payload?: string) => void;
@@ -139,7 +139,7 @@ export function HomeView({
             thông qua mô hình tương tác trực quan, sa bàn 3D và bộ công cụ tính toán chính xác.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div data-tour="roadmap-hero-actions" className="mt-8 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => onNavigate('lab')}
@@ -284,7 +284,7 @@ export function HomeView({
       </section>
 
       {/* Open Hairline-Divided Snapshot Ledger Strip (NO floating identical boxes) */}
-      <section className="border-y border-[var(--border-subtle)] py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x divide-[var(--border-subtle)]">
+      <section data-tour="roadmap-kpi-strip" className="border-y border-[var(--border-subtle)] py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x divide-[var(--border-subtle)]">
         <button
           type="button"
           onClick={() => onNavigate('finance')}
@@ -369,7 +369,7 @@ export function HomeView({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div data-tour="roadmap-pillars" className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {chapterCards.map((c) => (
             <article
               key={c.slug}

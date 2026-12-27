@@ -4,6 +4,7 @@ import {
   Award,
   BookOpen,
   FlaskConical,
+  Gamepad2,
   LogOut,
   Menu,
   Moon,
@@ -33,8 +34,9 @@ import {
   type FundTransaction,
 } from './components/views/FinanceManagerView.tsx';
 import { PracticeView } from './components/views/PracticeView.tsx';
+import { CashflowCitadelView } from './components/views/CashflowCitadelView.tsx';
 import { PresentationView } from './components/views/PresentationView.tsx';
-import { TourGuide, TourTriggerButton } from './components/TourGuide.tsx';
+import { TourGuide, TourTriggerButton, type TourContext } from './components/TourGuide.tsx';
 import { GoogleSignInButton } from './components/GoogleSignInButton.tsx';
 
 type StylePreset = 'electric' | 'swiss' | 'neoglass';
@@ -48,7 +50,7 @@ const STORAGE_KEYS = {
   history: 'finmath12_local_history',
 };
 
-type PrimaryTab = 'roadmap' | 'sandbox' | 'finance' | 'practice';
+type PrimaryTab = 'roadmap' | 'sandbox' | 'game' | 'finance' | 'practice';
 
 const NAV_ITEMS: Array<{
   id: PrimaryTab;
@@ -60,6 +62,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: 'roadmap', label: 'Lộ trình chuyên đề', shortLabel: 'Lộ trình', targetView: 'home', tourId: 'nav-roadmap', icon: BookOpen },
   { id: 'sandbox', label: 'Phòng thí nghiệm', shortLabel: 'Thí nghiệm', targetView: 'lab', tourId: 'nav-sandbox', icon: FlaskConical },
+  { id: 'game', label: 'Game 3D', shortLabel: 'Game 3D', targetView: 'game', tourId: 'nav-game', icon: Gamepad2 },
   { id: 'finance', label: 'Sổ quỹ lớp 12A1', shortLabel: 'Quỹ 12A1', targetView: 'finance', tourId: 'nav-finance', icon: Wallet },
   { id: 'practice', label: 'Luyện tập tổng hợp', shortLabel: 'Luyện tập', targetView: 'practice', tourId: 'nav-practice', icon: Award },
 ];
@@ -69,6 +72,7 @@ const VIEW_LABELS: Record<AppView, string> = {
   learn: 'Bài học theo luồng 4 bước',
   lab: 'Phòng thí nghiệm tự do · 2D/3D',
   tools: 'Phòng thí nghiệm tự do · 9 Máy tính',
+  game: 'Game 3D · Cashflow Citadel',
   finance: 'Sổ quỹ lớp 12A1',
   practice: 'Luyện tập tổng hợp',
   present: 'Chế độ Thuyết trình',
@@ -77,6 +81,16 @@ const VIEW_LABELS: Record<AppView, string> = {
 function getActivePrimaryTab(view: AppView): PrimaryTab {
   if (view === 'home' || view === 'learn') return 'roadmap';
   if (view === 'lab' || view === 'tools') return 'sandbox';
+  if (view === 'game') return 'game';
+  if (view === 'finance') return 'finance';
+  return 'practice';
+}
+
+function getTourContext(view: AppView): TourContext {
+  if (view === 'home') return 'roadmap';
+  if (view === 'learn') return 'curriculum';
+  if (view === 'lab' || view === 'tools') return 'sandbox';
+  if (view === 'game') return 'game';
   if (view === 'finance') return 'finance';
   return 'practice';
 }
@@ -487,7 +501,7 @@ export default function App() {
             </button>
           </div>
 
-          {/* Primary 4-Tab Navigation */}
+          {/* Primary 5-Tab Navigation */}
           <nav className="space-y-0.5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -657,6 +671,15 @@ export default function App() {
             />
           )}
 
+          {view === 'game' && (
+            <CashflowCitadelView
+              xp={xp}
+              isDark={isDark}
+              onRecordAttempt={handleRecordAttempt}
+              onNotify={notify}
+            />
+          )}
+
           {view === 'finance' && (
             <FinanceManagerView
               transactions={transactions}
@@ -694,8 +717,9 @@ export default function App() {
 
       {/* Fixed Mobile Bottom Tab Bar (phones < 768px) */}
       <nav
+        data-tour="mobile-bottom-nav"
         aria-label="Điều hướng chính trên di động"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 border-t border-[var(--border-subtle)] px-1 pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-[var(--border-subtle)] px-1 pb-[env(safe-area-inset-bottom)]"
         style={{ backgroundColor: 'var(--bg-card)' }}
       >
         {NAV_ITEMS.map((item) => {
@@ -718,7 +742,11 @@ export default function App() {
       </nav>
 
       {/* Playful Interactive Spotlight Tour Guide */}
-      <TourGuide open={tourOpen} onClose={() => setTourOpen(false)} />
+      <TourGuide
+        open={tourOpen}
+        context={getTourContext(view)}
+        onClose={() => setTourOpen(false)}
+      />
 
       {/* Quiet Toast Feedback */}
       {toast && (

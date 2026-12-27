@@ -19,8 +19,9 @@ import {
   generateComparisonSeries,
 } from '../../engines/financialEngine.ts';
 import { FinancialGrowth3D } from '../three/FinancialGrowth3D.tsx';
+import { LessonModels3D } from '../three/LessonModels3D.tsx';
 
-type LabTab = '3d' | 'compare' | 'whatif' | 'loan';
+type LabTab = '3d' | 'bai5' | 'bai6' | 'bai7' | 'compare' | 'whatif' | 'loan';
 
 export function SimulationLabView({ isDark }: { isDark: boolean }) {
   const [tab, setTab] = useState<LabTab>('3d');
@@ -77,10 +78,13 @@ export function SimulationLabView({ isDark }: { isDark: boolean }) {
   };
 
   const tabs: Array<{ id: LabTab; label: string; icon: typeof Box }> = [
-    { id: '3d', label: 'Sa bàn 3D', icon: Box },
-    { id: 'compare', label: 'Lãi kép & Time Machine', icon: Clock },
-    { id: 'whatif', label: 'What-If 3 Kịch bản', icon: SlidersHorizontal },
-    { id: 'loan', label: 'Trả góp khoản vay', icon: LineChartIcon },
+    { id: '3d', label: 'Mặt cong 3D', icon: Box },
+    { id: 'bai5', label: '3D Bài 5 · CPI', icon: Box },
+    { id: 'bai6', label: '3D Bài 6 · Trả góp', icon: Box },
+    { id: 'bai7', label: '3D Bài 7 · PV', icon: Box },
+    { id: 'compare', label: 'Time Machine', icon: Clock },
+    { id: 'whatif', label: 'What-If', icon: SlidersHorizontal },
+    { id: 'loan', label: 'Biểu đồ vay', icon: LineChartIcon },
   ];
 
   return (
@@ -93,7 +97,7 @@ export function SimulationLabView({ isDark }: { isDark: boolean }) {
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-0.5 p-1 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+        <div data-tour="sandbox-mode-tabs" className="flex flex-wrap items-center gap-0.5 p-1 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
           {tabs.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -114,9 +118,23 @@ export function SimulationLabView({ isDark }: { isDark: boolean }) {
         </div>
       </div>
 
+      {/* Dedicated Per-Lesson 3D Scenes (Bài 5, 6, 7) */}
+      {(tab === 'bai5' || tab === 'bai6' || tab === 'bai7') && (
+        <div data-tour="sandbox-stage">
+          <LessonModels3D
+            mode={tab}
+            isDark={isDark}
+            principal={principal}
+            ratePct={ratePct}
+            inflationPct={inflationPct}
+            years={years}
+          />
+        </div>
+      )}
+
       {/* 3D Interactive Three.js Stage */}
       {tab === '3d' && (
-        <div className="space-y-5">
+        <div data-tour="sandbox-stage" className="space-y-5">
           <FinancialGrowth3D
             principal={principal}
             ratePct={ratePct}

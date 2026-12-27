@@ -518,7 +518,7 @@ export function FinanceManagerView({
       </div>
 
       {/* 3-KPI Hairline-Divided Ledger Strip */}
-      <div className="border-y border-[var(--border-subtle)] py-6 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x divide-[var(--border-subtle)]">
+      <div data-tour="finance-kpi" className="border-y border-[var(--border-subtle)] py-6 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x divide-[var(--border-subtle)]">
         <div className="sm:pr-8">
           <div className="text-[12.5px] text-[var(--text-muted)]">
             Tổng thu ({transactions.filter((t) => t.type === 'income').length} khoản)
@@ -546,7 +546,7 @@ export function FinanceManagerView({
       </div>
 
       {/* Quantitative Class Fund 12A1 Simulation */}
-      <section className="surface-card p-5 lg:p-6 space-y-5">
+      <section data-tour="finance-forecast" className="surface-card p-5 lg:p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="kicker flex items-center gap-1.5">
@@ -647,7 +647,7 @@ export function FinanceManagerView({
       </section>
 
       {/* Google Sheets Live Sync Panel */}
-      <section className="surface-card p-5 lg:p-6 space-y-4">
+      <section data-tour="finance-sheets" className="surface-card p-5 lg:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold flex items-center gap-2">
