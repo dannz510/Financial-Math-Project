@@ -54,24 +54,44 @@ Các tính năng cần dịch vụ phía máy chủ, Firebase hoặc Google Shee
 
 - `public/models/cat-330_civil_air_transport.glb`: phương tiện trong Cashflow Citadel.
 - `public/models/winter/christmas_characters.glb`: bộ nhân vật trang trí cho Winter 3D; chỉ tải khi bật chế độ.
+- `assets/source-models/`: các mô hình nguồn/tham khảo; không được đưa vào gói phát hành như tài nguyên tĩnh.
+- `public/audio/narration/`: bốn tệp MP3 lời đọc của hoạt ảnh lạm phát.
+- `public/templates/`: tài liệu mẫu có thể tải xuống từ ứng dụng.
 
 Mô hình CAT-330 được tham khảo từ [Sketchfab](https://sketchfab.com/3d-models/cat-330-civil-air-transport-c371e83e22b143398e5dff9a90e467ff).
 
 ## Cấu trúc chính
 
 ```text
+assets/
+  source-materials/       # Tài liệu và bảng tính nguồn của lớp
+  source-models/          # Mô hình 3D tham khảo, không tải trong ứng dụng
 public/
-  models/                 # Mô hình 3D GLB
-  assets/                 # Ảnh và tài nguyên tĩnh
+  audio/narration/        # Lời đọc MP3 của hoạt ảnh
+  assets/aistudio/        # Hình minh họa ứng dụng và tài liệu PDF
+  models/                 # Mô hình GLB được ứng dụng tải
+  templates/              # Tệp mẫu tải xuống
 docs/
-  screenshots/            # Ảnh chụp giao diện ứng dụng
+  screenshots/            # Ảnh chụp giao diện thật
+  ARCHITECTURE.md         # Kiến trúc ứng dụng và hạ tầng
+  DEVELOPMENT_LOG.md      # Tiến độ theo phiên/ngày
+  ROADMAP.md              # Danh sách phát triển có checkbox
 src/
-  components/             # Thành phần giao diện và cảnh Three.js
+  components/views/       # Các màn hình ứng dụng
+  components/three/       # Cảnh Three.js
   data/                   # Dữ liệu học tập và quỹ lớp
+  db/                     # Schema, truy vấn và kết nối Drizzle
   engines/                # Logic tính toán tài chính
+  game/                   # Kịch bản và hiệu ứng âm thanh game
+  lib/                    # Firebase client/admin
+  middleware/             # Xác thực API
   utils/                  # Tiện ích, gồm xuất PDF
-server.ts                 # Máy chủ Express
+  App.tsx                 # Điều phối màn hình và trạng thái cấp ứng dụng
+server.ts                 # Express API, Vite dev middleware và static production
+firebase-applet-config.json # Cấu hình Firebase được client/server import
 ```
+
+Tài liệu kỹ thuật, nhật ký phát triển và roadmap được lập chỉ mục tại [`docs/README.md`](./docs/README.md).
 
 ## Thông tin dự án
 

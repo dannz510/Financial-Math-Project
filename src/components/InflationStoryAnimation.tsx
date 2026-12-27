@@ -115,7 +115,7 @@ export function InflationStoryAnimation({ onJumpToLab }: InflationStoryAnimation
         <div className="flex flex-wrap items-center gap-2">
           <audio
             ref={audioRef}
-            src={`/VOICE${scene + 1}.mp3`}
+            src={`/audio/narration/voice-${scene + 1}.mp3`}
             preload="metadata"
             playsInline
             onLoadedMetadata={(event) => {
