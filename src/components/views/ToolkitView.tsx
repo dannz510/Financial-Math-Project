@@ -458,7 +458,7 @@ export function ToolkitView({
               <div className="lg:col-span-5 surface-elevated p-4 space-y-2.5">
                 <div className="text-xs font-mono uppercase text-[var(--text-muted)]">Giải tìm thời gian (t)</div>
                 <div className="overflow-x-auto">
-                  <MathExpression latex="t = \\frac{\\ln(A/P)}{n\\ln(1 + r/n)}" display={false} />
+                  <MathExpression latex="t = \frac{\ln(A/P)}{n\ln(1 + r/n)}" display={false} />
                 </div>
                 {invTimeRes.valid ? (
                   <>

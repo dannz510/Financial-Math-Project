@@ -8,7 +8,9 @@ class CitadelSoundFX {
     if (typeof window === 'undefined') return null;
     try {
       if (!this.ctx) {
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
       }
@@ -70,17 +72,19 @@ class CitadelSoundFX {
       osc.start(startTime);
       osc.stop(startTime + duration + 0.03);
     } catch {
-      // Ignore autoplay or suspended audio context errors silently
+      // Ignore audio context autoplay restrictions silently
     }
   }
 
   public click(): void {
-    this.playTone(280, 0.065, 'triangle', 0.045, 0, 440);
+    this.playTone(300, 0.06, 'triangle', 0.045, 0, 480);
   }
 
   public move(): void {
-    this.playTone(170, 0.22, 'sine', 0.032, 0, 235);
-    this.playTone(225, 0.18, 'sine', 0.022, 0.11, 290);
+    // Sci-fi turbine ramp inside glass roller-coaster tube
+    this.playTone(140, 0.55, 'sawtooth', 0.025, 0, 420);
+    this.playTone(210, 0.48, 'sine', 0.035, 0.04, 520);
+    this.playTone(520, 0.4, 'sine', 0.018, 0.52, 180);
   }
 
   public correct(): void {
@@ -90,17 +94,69 @@ class CitadelSoundFX {
   }
 
   public wrong(): void {
-    this.playTone(195, 0.14, 'sawtooth', 0.032, 0.0, 175);
-    this.playTone(158, 0.2, 'sawtooth', 0.032, 0.12, 138);
+    // Warning alarm double-beep for 1st strike (1/2)
+    this.playTone(310, 0.13, 'sawtooth', 0.04, 0.0, 220);
+    this.playTone(240, 0.18, 'sawtooth', 0.042, 0.16, 150);
+  }
+
+  public explosion(): void {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+
+      // Sub-bass boom dropping from 140Hz -> 24Hz
+      const subOsc = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      subOsc.type = 'sine';
+      subOsc.frequency.setValueAtTime(140, now);
+      subOsc.frequency.exponentialRampToValueAtTime(24, now + 0.85);
+      subGain.gain.setValueAtTime(0.28, now);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+      subOsc.connect(subGain);
+      subGain.connect(ctx.destination);
+      subOsc.start(now);
+      subOsc.stop(now + 0.95);
+
+      // Filtered noise burst for fire/debris crackle
+      const bufferSize = Math.floor(ctx.sampleRate * 1.15);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.35);
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1800, now);
+      filter.frequency.exponentialRampToValueAtTime(160, now + 1.05);
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.22, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.12);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + 1.18);
+    } catch {
+      // Ignore audio errors silently
+    }
   }
 
   public victory(): void {
     this.playTone(523.25, 0.2, 'triangle', 0.075, 0.0);   // C5
     this.playTone(659.25, 0.2, 'triangle', 0.075, 0.1);   // E5
     this.playTone(783.99, 0.22, 'triangle', 0.08, 0.2);   // G5
-    this.playTone(1046.5, 0.48, 'triangle', 0.09, 0.32);  // C6
-    this.playTone(659.25, 0.45, 'sine', 0.04, 0.32);      // Harmonic E5
-    this.playTone(783.99, 0.45, 'sine', 0.04, 0.32);      // Harmonic G5
+    this.playTone(1046.5, 0.5, 'triangle', 0.095, 0.32);  // C6
+    this.playTone(659.25, 0.45, 'sine', 0.04, 0.32);      // E5
+    this.playTone(783.99, 0.45, 'sine', 0.04, 0.32);      // G5
   }
 }
 

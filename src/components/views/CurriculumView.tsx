@@ -545,7 +545,7 @@ export function CurriculumView({
                     </p>
                   </div>
                   <div className="overflow-x-auto max-w-full">
-                    <MathExpression latex="\\lim_{n\\to\\infty} P\\left(1+\\frac{r}{n}\\right)^{nt} = P e^{rt}" display={false} />
+                    <MathExpression latex={String.raw`\lim_{n\to\infty} P\left(1+\frac{r}{n}\right)^{nt} = P e^{rt}`} display={false} />
                   </div>
                 </div>
 
@@ -622,7 +622,7 @@ export function CurriculumView({
                     <div className="text-sm font-semibold">
                       Bài toán ngược: Mất bao lâu để vốn nhân {invTargetMult} lần?
                     </div>
-                    <MathExpression latex="t = \\frac{\\ln(A/P)}{n\\ln(1 + r/n)}" display={false} />
+                    <MathExpression latex={String.raw`t = \frac{\ln(A/P)}{n\ln(1 + r/n)}`} display={false} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                     <label className="block space-y-1">
@@ -972,7 +972,7 @@ export function CurriculumView({
 
               <div className="surface-elevated p-4 text-xs sm:text-sm space-y-2 overflow-x-auto">
                 <div className="font-semibold">Công thức từng giai đoạn (đầu kỳ):</div>
-                <MathExpression latex="S_{12} = 10\\left[\\frac{(1+i_1)^{12}-1}{i_1}\\right](1+i_1),\\quad S_{24} = S_{12}(1+i_2)^{12} + 10\\left[\\frac{(1+i_2)^{12}-1}{i_2}\\right](1+i_2)" display />
+                <MathExpression latex={String.raw`S_{12} = 10\left[\frac{(1+i_1)^{12}-1}{i_1}\right](1+i_1),\quad S_{24} = S_{12}(1+i_2)^{12} + 10\left[\frac{(1+i_2)^{12}-1}{i_2}\right](1+i_2)`} display />
                 <p className="text-xs text-[var(--text-muted)]">
                   Tổng tiền lãi sinh ra sau 2 năm: <strong className="font-mono whitespace-nowrap">{formatVND(anhHung.totalInterest)}</strong>. Làm tròn đến đồng VND gần nhất.
                 </p>
@@ -1003,7 +1003,7 @@ export function CurriculumView({
               </div>
 
               <div className="overflow-x-auto surface-elevated p-4">
-                <MathExpression latex="M = V\\cdot\\frac{i}{1-(1+i)^{-n}} \\approx 9\\,996\\,238\\;\\text{₫/tháng}" display />
+                <MathExpression latex={String.raw`M = V\cdot\frac{i}{1-(1+i)^{-n}} \approx 9\,995\,231\;\text{₫/tháng}`} display />
               </div>
 
               <div className="overflow-x-auto">
@@ -1061,7 +1061,7 @@ export function CurriculumView({
                     {calculateFormula('FIN-08', { A: 100_000_000, rPct: 6, n: 1, t: 2 }).primaryFormatted}
                   </div>
                   <div className="overflow-x-auto pt-1">
-                    <MathExpression latex="P = 100\\,(1+0.06)^{-2} \\approx 89{,}00\\;\\text{triệu}" display={false} />
+                    <MathExpression latex={String.raw`P = 100\,(1+0{,}06)^{-2} \approx 89{,}00\;\text{triệu}`} display={false} />
                   </div>
                 </div>
                 <div className="surface-elevated p-5 space-y-2 border border-[var(--accent-primary)]/40">
@@ -1070,7 +1070,7 @@ export function CurriculumView({
                     {calculateFormula('FIN-08', { A: 100_000_000, rPct: 6, n: 12, t: 2 }).primaryFormatted}
                   </div>
                   <div className="overflow-x-auto pt-1">
-                    <MathExpression latex="P = 100\\,(1+0.06/12)^{-24} \\approx 88{,}72\\;\\text{triệu}" display={false} />
+                    <MathExpression latex={String.raw`P = 100\,(1+0{,}06/12)^{-24} \approx 88{,}72\;\text{triệu}`} display={false} />
                   </div>
                 </div>
               </div>
