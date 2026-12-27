@@ -21,6 +21,7 @@ FinMath 12 kết hợp lộ trình học theo bài, công cụ tính toán tài 
 - **Winter 3D:** công tắc giao diện độc lập; Three.js dựng tuyết và các nhân vật từ mô hình GLB có sẵn. Cảnh 3D chỉ được tải khi bật chế độ và không nhận sự kiện chuột, nên không chặn thao tác trong ứng dụng.
 - **Sổ quỹ lớp 12A1:** theo dõi thu, chi và số dư; hỗ trợ lưu cục bộ và đồng bộ Google Sheets khi cấu hình đăng nhập.
 - **Xuất tài liệu PDF:** tạo và tải tài liệu học tập trực tiếp từ ứng dụng.
+- **Phân tích truy cập:** tích hợp Vercel Web Analytics; cần bật Analytics cho project trên Vercel để nhận dữ liệu.
 
 ## Công nghệ
 

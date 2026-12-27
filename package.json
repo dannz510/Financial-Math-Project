@@ -17,6 +17,7 @@
     "@types/katex": "^0.16.8",
     "@types/pg": "^8.23.1",
     "@types/three": "^0.188.0",
+    "@vercel/analytics": "^2.0.1",
     "@vitejs/plugin-react": "^6.1.1",
     "decimal.js": "^10.6.0",
     "dotenv": "^17.2.3",

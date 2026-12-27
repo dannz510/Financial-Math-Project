@@ -26,6 +26,7 @@ flowchart LR
   Postgres["PostgreSQL<br/>Cloud SQL theo cấu hình"]
   Gemini["Gemini API<br/>AI / embeddings"]
   Sheets["Google Sheets API<br/>OAuth access token"]
+  VercelAnalytics["Vercel Web Analytics<br/>page-view telemetry"]
   Local["localStorage<br/>chế độ khách"]
 
   Browser -->|UI, fetch /api/*| Express
@@ -37,6 +38,7 @@ flowchart LR
   Express --> Postgres
   Express -->|GEMINI_API_KEY ở server| Gemini
   Browser -->|OAuth token trong memory| Sheets
+  Browser -->|Analytics component| VercelAnalytics
   Browser --> Local
 ```
 
@@ -142,8 +144,11 @@ Body của các route được giới hạn/kiểm tra bằng Zod trong handler.
 | Gemini | `server.ts` | `GEMINI_API_KEY` chỉ dùng phía server; AI/embedding/search được gọi từ API. |
 | Drizzle Kit | `src/db/drizzle.config.ts` | Cần `SQL_HOST`, `SQL_DB_NAME`, `SQL_ADMIN_USER`, `SQL_ADMIN_PASSWORD` cho thao tác schema. |
 | Google Sheets | Firebase client + luồng sổ quỹ | Scope Sheets do người dùng cấp; access token lưu trong memory của trang. |
+| Vercel Web Analytics | `src/main.tsx` | React component chạy phía client; phải bật Web Analytics cho project sau khi deploy lên Vercel. |
 
 `.env.example` hiện mô tả `GEMINI_API_KEY` và `APP_URL`; danh sách SQL mà code đang dùng chưa có trong mẫu. Không chép giá trị thật của `.env` hoặc Firebase config vào tài liệu/issue.
+
+Ứng dụng hiện chuyển màn hình bằng state nội bộ, không đổi URL. Component Analytics tiêu chuẩn ghi nhận lượt vào trang; muốn phân tích từng màn hình cần bổ sung custom events.
 
 ## 7. Tài nguyên và tải trong trình duyệt
 

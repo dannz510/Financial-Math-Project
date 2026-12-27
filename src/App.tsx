@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   Award,
@@ -166,7 +166,6 @@ export default function App() {
   const [now, setNow] = useState<Date>(() => new Date());
   const [studySeconds, setStudySeconds] = useState<number>(0);
   const [fireworksOpen, setFireworksOpen] = useState(false);
-  const fireworksShownRef = useRef(false);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -341,14 +340,6 @@ export default function App() {
   const coreProgressPct = Math.round((coreDoneCount / CORE_LESSON_SLUGS.length) * 100);
   const level = Math.floor(xp / 120) + 1;
 
-  // Trigger fireworks celebration automatically when reaching 100% completion
-  useEffect(() => {
-    if (coreDoneCount === CORE_LESSON_SLUGS.length && !fireworksShownRef.current) {
-      fireworksShownRef.current = true;
-      setFireworksOpen(true);
-    }
-  }, [coreDoneCount]);
-
   // One-way sequential completion (no unchecking / no XP deduction)
   const handleCompleteLesson = async (slug: string) => {
     if (completedLessons.includes(slug)) return;
@@ -359,7 +350,6 @@ export default function App() {
     const nextDone = CORE_LESSON_SLUGS.filter((s) => nextList.includes(s)).length;
     if (nextDone === CORE_LESSON_SLUGS.length) {
       notify('Chúc mừng! Bạn đã hoàn thành 100% chuyên đề (+40 XP)!');
-      fireworksShownRef.current = true;
       setFireworksOpen(true);
     } else {
       notify(`Đã hoàn thành bài học (${nextDone}/3)! +40 XP`);

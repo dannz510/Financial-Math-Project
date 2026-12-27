@@ -11,6 +11,7 @@ Các việc chưa hoàn thành dưới đây là đề xuất cho các phiên sa
 - [x] Winter 3D dùng Three.js/GLB, bật/tắt độc lập và không dùng emoji làm vật thể.
 - [x] README sản phẩm với ảnh chụp thực tế.
 - [x] Phân tách tài nguyên nguồn và tài nguyên public; lập chỉ mục tài liệu kỹ thuật.
+- [x] Gắn Vercel Analytics React component vào entry point.
 
 ## P0 — Độ tin cậy trước khi mở rộng
 
@@ -21,6 +22,9 @@ Các việc chưa hoàn thành dưới đây là đề xuất cho các phiên sa
 - [ ] Xác định quy trình migration PostgreSQL có thể lặp lại và ghi rõ cách backup/restore.
 - [ ] Xác nhận cấu hình TLS cho Cloud SQL trong môi trường production.
 - [ ] Kiểm tra xác thực và giới hạn tần suất cho các API AI để kiểm soát chi phí Gemini.
+- [ ] Sửa trạng thái thông báo đăng nhập: chỉ báo đồng bộ Cloud SQL/Sheets thành công khi bootstrap và token tương ứng thực sự sẵn sàng.
+- [ ] Chuẩn hóa lỗi ghi cloud; không âm thầm fallback dữ liệu local khi người dùng đã đăng nhập, tránh tạo hai nguồn dữ liệu lệch nhau.
+- [ ] Bật Vercel Web Analytics trên project production và xác nhận sự kiện đầu tiên sau deploy.
 
 ## P1 — Hiệu năng và trải nghiệm
 

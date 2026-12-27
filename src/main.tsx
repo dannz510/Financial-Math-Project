@@ -1,5 +1,6 @@
 import {Component, type ErrorInfo, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
+import {Analytics} from '@vercel/analytics/react';
 import App from './App.tsx';
 import './index.css';
 
@@ -66,6 +67,9 @@ class AppErrorBoundary extends Component<{children: ReactNode}, ErrorBoundarySta
 
 createRoot(document.getElementById('root')!).render(
   <AppErrorBoundary>
-    <App />
+    <>
+      <App />
+      <Analytics />
+    </>
   </AppErrorBoundary>,
 );
